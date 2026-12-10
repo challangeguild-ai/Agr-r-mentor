@@ -267,3 +267,12 @@
  .summaryCard strong{font-size:21px}.panelHead h2{font-size:17px}.panelHead>a{font-size:12px;min-height:44px}
  .priorityRow{min-height:64px}.priorityAction{min-height:44px}
 }
+
+/* Final shared metric geometry. The approved farmer hero and content are preserved. */
+.summaryGrid{grid-template-columns:repeat(var(--agrar-ui-metric-columns),minmax(0,1fr))}
+.summaryCard{min-height:var(--agrar-ui-metric-height);min-width:0}
+.summaryIcon{width:var(--agrar-ui-metric-icon);height:var(--agrar-ui-metric-icon)}
+.summaryCard :is(strong,small){overflow-wrap:anywhere}
+@media(max-width:767px){.summaryCard{grid-template-columns:36px minmax(0,1fr);padding:10px;gap:8px}}
+
+.summaryIcon svg{width:21px;height:21px}

@@ -8,3 +8,9 @@
 @media(max-width:767px){
  :global(.farmer-app) .launch{display:none!important}
 }
+
+/* Mobile help is reached from the drawer in both professional workspaces. */
+:global(.agrar-role-advisor) .launch{background:var(--agrar-ui-accent)}
+:global(.agrar-role-advisor) .panel{color:var(--agrar-ui-ink);background:var(--agrar-ui-surface)}
+:global(.agrar-role-advisor) :is(.eyebrow,.body a,.topic summary){color:var(--agrar-ui-accent)}
+@media(max-width:767px){:global(.agrar-role-advisor) .launch{display:none!important}}

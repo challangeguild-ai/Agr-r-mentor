@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {useState} from "react";
+import {usePortalDrawer} from "@/components/usePortalDrawer";
+import {PortalMenuIcon} from "@/components/PortalMenuIcon";
 import {AgrarMentorLogo} from "@/components/AgrarMentorLogo";
 import {LogoutButton} from "@/components/LogoutButton";
 import {BlockHelpButton} from "@/components/GuidedTour";
@@ -27,33 +28,34 @@ const items=[
 
 export function AdvisorSidebar(){
  const pathname=usePathname();
- const[open,setOpen]=useState(false);
+ const{open,setOpen}=usePortalDrawer("advisor-navigation-drawer");
  const clients=pathname.startsWith("/admin/clients");
  const clientDossier=/^\/admin\/clients\/[^/]+\/?$/.test(pathname);
  return <>
   <ComprehensiveTour role="advisor"/><ProcessGuideProvider/><HelpCenter role="advisor"/>
-  <div className={styles.mobileHeader}>
+  <div className={styles.mobileHeader} data-portal-mobile-header="">
    <Link href="/admin" className={styles.mobileBrand}>
     <AgrarMentorLogo className={styles.mobileBrandLogo} priority/>
     <small>SZAKTANÁCSADÓI PORTÁL</small>
    </Link>
    <div className={styles.mobileHeaderActions}><NotificationBell/></div>
   </div>
-  <button className={styles.launch} type="button" onClick={()=>setOpen(true)} aria-label="Menü megnyitása" aria-expanded={open} aria-controls="advisor-navigation-drawer"><span/><span/><span/></button>
-  {open&&<button className={styles.overlay} type="button" onClick={()=>setOpen(false)} aria-label="Oldalsáv bezárása"/>}
-  <aside id="advisor-navigation-drawer" className={`${styles.sidebar} ${open?styles.open:""}`} onKeyDown={event=>{if(event.key==="Escape")setOpen(false)}}>
-   <div className={styles.brand}>
+  <button className={styles.launch} data-portal-launch="" type="button" onClick={()=>setOpen(true)} aria-label="Menü megnyitása" aria-expanded={open} aria-controls="advisor-navigation-drawer"><span/><span/><span/></button>
+  {open&&<button className={styles.overlay} data-portal-overlay="" type="button" onClick={()=>setOpen(false)} aria-label="Oldalsáv bezárása"/>}
+  <aside id="advisor-navigation-drawer" data-portal-drawer="advisor" data-open={open} className={`${styles.sidebar} ${open?styles.open:""}`} onKeyDown={event=>{if(event.key==="Escape")setOpen(false)}}>
+   <div className={styles.brand} data-portal-brand="">
     <div className={styles.brandIdentity}><AgrarMentorLogo className={styles.brandLogo} priority/><small>SZAKTANÁCSADÓI PORTÁL</small></div>
-    <button className={styles.close} type="button" onClick={()=>setOpen(false)} aria-label="Oldalsáv bezárása"><span/><span/><span/></button>
+    <button className={styles.close} data-portal-close="" type="button" onClick={()=>setOpen(false)} aria-label="Oldalsáv bezárása"><span/><span/><span/></button>
    </div>
-   <nav className={styles.nav} aria-label="Szaktanácsadói menü">{items.map(([href,icon,label,tour])=>{
+   <nav className={styles.nav} data-portal-nav="" aria-label="Szaktanácsadói menü">{items.map(([href,icon,label,tour])=>{
     const path=href.split("#")[0];
     const active=path==="/admin"?pathname===path:pathname===path||pathname.startsWith(`${path}/`);
-    return <Link data-tour={tour} onClick={()=>setOpen(false)} key={href} className={active?styles.active:""} href={href}><span>{icon}</span><b>{label}</b></Link>
+    return <Link data-tour={tour} onClick={()=>setOpen(false)} key={href} aria-current={active?"page":undefined} className={active?styles.active:""} href={href}><span><PortalMenuIcon symbol={icon}/></span><b>{label}</b></Link>
    })}</nav>
-   <div className={styles.help}>
+   <div className={styles.help} data-portal-help="">
     <strong>Segítség és oktatás</strong>
     <small>Az aktuális oldalhoz tartozó részletes oktatást innen indíthatod.</small>
+    <button type="button" onClick={()=>{setOpen(false);window.dispatchEvent(new Event("agrar-help-center-open"))}}>Súgóközpont</button>
     <Link onClick={()=>setOpen(false)} href="/admin/workday">Munkanap megnyitása</Link>
     <ComprehensiveTourRestart role="advisor"/>
     {clients&&!clientDossier&&<>
@@ -70,16 +72,10 @@ export function AdvisorSidebar(){
     }}/>}
    </div>
    <div className={styles.landscape} aria-hidden="true"/>
-   <div className={styles.account}>
+   <div className={styles.account} data-portal-account="">
     <div className={styles.user}><span className={styles.avatar}>SA</span><div><strong>Szaktanácsadó</strong><small>Szakmai fiók</small></div></div>
     <LogoutButton className={styles.logout}/>
    </div>
   </aside>
-  <nav className={styles.mobileNav} aria-label="Szaktanácsadói mobil navigáció">
-   <Link className={pathname==="/admin"?styles.mobileActive:""} href="/admin"><span>⌂</span><small>Kezdőlap</small></Link>
-   <Link className={pathname.startsWith("/admin/daily-work")?styles.mobileActive:""} href="/admin/daily-work"><span>★</span><small>Prioritások</small></Link>
-   <Link className={pathname.startsWith("/admin/clients")?styles.mobileActive:""} href="/admin/clients"><span>♙</span><small>Ügyfelek</small></Link>
-   <Link className={pathname.startsWith("/admin/workday")?styles.mobileActive:""} href="/admin/workday"><span>◷</span><small>Munkanap</small></Link>
-  </nav>
  </>;
 }

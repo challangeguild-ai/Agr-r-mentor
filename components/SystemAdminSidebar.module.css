@@ -1,4 +1,4 @@
-.sidebar{position:fixed;left:0;top:0;bottom:0;width:250px;height:100vh;background:linear-gradient(180deg,#681f28 0%,#451117 100%);padding:16px 12px 12px;display:flex;flex-direction:column;color:#fff;z-index:70;box-shadow:10px 0 30px rgba(75,10,18,.17);overflow:hidden}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--agrar-ui-sidebar-width);height:100vh;background:linear-gradient(180deg,#681f28 0%,#451117 100%);padding:16px 12px 12px;display:flex;flex-direction:column;color:#fff;z-index:70;box-shadow:10px 0 30px rgba(75,10,18,.17);overflow:hidden}
 .brandIdentity{flex:1;min-width:0}
 .brandLogo{width:100%;max-width:205px}
 .brandIdentity small{margin-top:4px;font-size:8px;letter-spacing:.1em;color:#f1dadd}

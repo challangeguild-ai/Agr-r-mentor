@@ -48,3 +48,8 @@
  .avatar,.avatarImage{width:34px;height:34px;flex-basis:34px}
  .menu{top:48px}
 }
+
+/* Farmer search/profile header stays in its accepted document flow on phones. */
+.bar{min-height:var(--agrar-ui-header-height);gap:12px}
+.profileText strong{font-size:12px}.profileText small{font-size:11px}
+@media(max-width:767px){.bar{min-height:var(--agrar-ui-mobile-header-height);position:relative;top:auto;gap:6px}}

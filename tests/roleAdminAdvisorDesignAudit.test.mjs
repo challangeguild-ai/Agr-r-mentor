@@ -28,7 +28,8 @@ test("admin weather keeps incident statuses but clears the mobile header", () =>
   const css = read("app/system-admin/weather/weather.module.css");
   assert.match(css, /--agrar-ui-accent/);
   assert.match(css, /@media\(max-width:767px\)/);
-  assert.match(css, /padding:76px 12px/);
+  assert.match(css, /padding:16px 12px calc/);
+  assert.match(read("app/role-design-system.css"), /\[data-portal-mobile-header\]\{\s*position:relative/);
 });
 
 test("advisor summary headers are no longer help-only strips", () => {

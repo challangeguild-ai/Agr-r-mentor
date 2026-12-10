@@ -1,3 +1,4 @@
+import {PortalMenuIcon} from "@/components/PortalMenuIcon";
 import {requirePortalReads,isOpenPortalTask,readPortalPages} from "@/lib/farmerReadModel";
 import Link from "next/link";
 import {createSystemAdminDataClient} from "@/lib/supabase/systemAdminData";
@@ -42,12 +43,12 @@ export default async function SystemAdminPage(){
   </section>
 
   <section className={styles.summaryGrid}>
-   {cards.slice(0,3).map(([label,count,href,,icon])=><Link href={href} key={label} className={styles.summaryCard}><span>{icon}</span><div><small>{label}</small><strong>{count}</strong></div><b>›</b></Link>)}
+   {cards.slice(0,4).map(([label,count,href,,icon])=><Link href={href} key={label} className={styles.summaryCard}><span><PortalMenuIcon symbol={icon}/></span><div><small>{label}</small><strong>{count}</strong></div><b>›</b></Link>)}
   </section>
 
   <section className={styles.controlGrid} data-help-block="system-control-cards">
    <div className={styles.sectionHead}><div><span>RENDSZERFELÜGYELET</span><h2>Admin munkaterületek</h2></div><BlockHelpButton label="A rendszerfelügyeleti kártyák magyarázata" content={{title:"Rendszerfelügyeleti területek",body:"A kártyák a fő admin munkaterületekre vezetnek: felhasználók, támogatás, biztonság és elakadt folyamatok.",important:"A magas kockázati szám incidensvizsgálati jelzés; önmagában nem bizonyít jogosulatlan hozzáférést."}}/></div>
-   <div className={styles.cards}>{cards.map(([label,count,href,meta,icon])=><Link key={label} href={href} className={styles.controlCard}><span className={styles.cardIcon}>{icon}</span><div><strong>{label}</strong><small>{meta}</small></div><em>{count}</em><b>→</b></Link>)}</div>
+   <div className={styles.cards}>{cards.map(([label,count,href,meta,icon])=><Link key={label} href={href} className={styles.controlCard}><span className={styles.cardIcon}><PortalMenuIcon symbol={icon}/></span><div><strong>{label}</strong><small>{meta}</small></div><em>{count}</em><b>→</b></Link>)}</div>
   </section>
 
   <section className={styles.auditPanel} data-help-block="system-audit">

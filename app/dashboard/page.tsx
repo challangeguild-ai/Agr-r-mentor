@@ -1,3 +1,4 @@
+import {PortalMenuIcon} from "@/components/PortalMenuIcon";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
@@ -104,10 +105,10 @@ export default async function DashboardPage({searchParams}:{searchParams:Promise
    </section>
 
    <section className={styles.summaryGrid} data-help-block="dashboard-summary">
-    <Link href="/fields" className={[styles.summaryCard,styles.summaryRed].join(" ")}><span className={styles.summaryIcon}>!</span><div><small>Kritikus táblák</small><strong>{critical.length}</strong><p>{attention.length} további figyelmet igényel</p></div><b className={styles.cardArrow}>›</b></Link>
-    <Link href="/tasks" className={[styles.summaryCard,styles.summaryOrange].join(" ")}><span className={styles.summaryIcon}>◷</span><div><small>Lejárt feladatok</small><strong>{overdue.length}</strong><p>{openTasks.length} nyitott feladat összesen</p></div><b className={styles.cardArrow}>›</b></Link>
-    <Link href="/tasks" className={[styles.summaryCard,styles.summaryGold].join(" ")}><span className={styles.summaryIcon}>◉</span><div><small>Ellenőrzésre vár</small><strong>{waitingReview.length}</strong><p>Beküldött végrehajtások</p></div><b className={styles.cardArrow}>›</b></Link>
-    <Link href="/messages" className={[styles.summaryCard,styles.summaryGreen].join(" ")}><span className={styles.summaryIcon}>✉</span><div><small>Új szakmai válaszok</small><strong>{unreadReplies.length}</strong><p>Ténylegesen nem látott válaszok</p></div><b className={styles.cardArrow}>›</b></Link>
+    <Link href="/fields" className={[styles.summaryCard,styles.summaryRed].join(" ")}><span className={styles.summaryIcon}><PortalMenuIcon symbol="!"/></span><div><small>Kritikus táblák</small><strong>{critical.length}</strong><p>{attention.length} további figyelmet igényel</p></div><b className={styles.cardArrow}>›</b></Link>
+    <Link href="/tasks" className={[styles.summaryCard,styles.summaryOrange].join(" ")}><span className={styles.summaryIcon}><PortalMenuIcon symbol="◷"/></span><div><small>Lejárt feladatok</small><strong>{overdue.length}</strong><p>{openTasks.length} nyitott feladat összesen</p></div><b className={styles.cardArrow}>›</b></Link>
+    <Link href="/tasks" className={[styles.summaryCard,styles.summaryGold].join(" ")}><span className={styles.summaryIcon}><PortalMenuIcon symbol="◉"/></span><div><small>Ellenőrzésre vár</small><strong>{waitingReview.length}</strong><p>Beküldött végrehajtások</p></div><b className={styles.cardArrow}>›</b></Link>
+    <Link href="/messages" className={[styles.summaryCard,styles.summaryGreen].join(" ")}><span className={styles.summaryIcon}><PortalMenuIcon symbol="✉"/></span><div><small>Új szakmai válaszok</small><strong>{unreadReplies.length}</strong><p>Ténylegesen nem látott válaszok</p></div><b className={styles.cardArrow}>›</b></Link>
    </section>
 
    <section className={styles.commandGrid}>

@@ -129,7 +129,7 @@
 
 /* MOBILE */
 @media(max-width:767px){
- .page{width:100%;padding:70px 12px 86px!important}
+ .page{width:100%;padding:0 12px calc(28px + env(safe-area-inset-bottom))!important}
  .topbar{min-height:68px;margin:0 -12px 12px;padding:11px 12px;align-items:flex-start}
  .topbar h1{font-size:21px}.topbar p{font-size:9px;line-height:1.35}.adminMode{display:none}
  .hero{display:block;min-height:0;padding:18px 15px;border-radius:13px}.hero h2{font-size:24px}.hero p{font-size:8px;line-height:1.4}.hero>a{margin-top:13px;width:100%}
@@ -167,3 +167,24 @@
 
 /* The mobile admin navigation is now a drawer instead of bottom tabs. */
 @media(max-width:767px){.page{padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}}
+
+/* Same dashboard geometry, red operational role. */
+.topbar{min-height:var(--agrar-ui-header-height)}
+.topbar h1{font-size:clamp(25px,2.4vw,32px);line-height:1.2}
+.topbar p{font-size:13px;line-height:1.5}
+.hero{min-height:228px;padding:24px 26px;border-radius:16px;
+ background:linear-gradient(90deg,rgba(81,22,31,.98),rgba(104,31,40,.90) 55%,rgba(104,31,40,.67)),url("/images/agrar-fields-sunrise.webp") center 58%/cover}
+.hero h2{font-size:clamp(26px,3vw,38px);line-height:1.12;color:#fff}
+.hero p{font-size:13px;line-height:1.5}
+.summaryGrid{grid-template-columns:repeat(var(--agrar-ui-metric-columns),minmax(0,1fr))}
+.summaryCard{min-height:var(--agrar-ui-metric-height);min-width:0}
+.summaryCard>span,.cardIcon{width:var(--agrar-ui-metric-icon);height:var(--agrar-ui-metric-icon)}
+.summaryCard :is(strong,small){overflow-wrap:anywhere}
+@media(max-width:767px){
+ .topbar{position:relative;top:auto;min-height:var(--agrar-ui-mobile-header-height)}
+ .topbar h1{font-size:23px}.topbar p{font-size:12.5px}
+ .hero{min-height:0;padding:18px;border-radius:15px}.hero h2{font-size:26px}
+ .summaryCard{grid-template-columns:36px minmax(0,1fr);padding:10px;gap:8px}
+}
+
+.summaryCard>span svg,.cardIcon svg{width:21px;height:21px}
