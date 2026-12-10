@@ -62,3 +62,11 @@
  .table tbody .empty::before{display:none}
 }
 @media(max-width:370px){.summary{grid-template-columns:1fr}}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.summaryCard{min-height:var(--agrar-ui-metric-height);border-radius:var(--agrar-ui-card-radius);background:var(--agrar-ui-surface);box-shadow:var(--agrar-ui-shadow)}
+.summaryCard strong{font-size:21px}
+.summaryCard small,.sectionHeading p,.personText small,.cellText{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.inviteForm label{font-size:13px;line-height:1.45}
+.inviteForm :is(input:not([type="hidden"]),select){min-height:44px;border-radius:var(--agrar-ui-control-radius)}
+@media(max-width:767px){.inviteForm :is(input:not([type="hidden"]),select){font-size:16px}}

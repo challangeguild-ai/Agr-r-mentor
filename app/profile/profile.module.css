@@ -42,3 +42,14 @@
  .grid label{font-size:12.5px}
  .grid input,.grid select{font-size:16px;min-height:46px}
 }
+
+/* Final subpage component scale – preserve domain/status colors. */
+.card{background:var(--agrar-ui-surface);border-radius:var(--agrar-ui-card-radius);box-shadow:var(--agrar-ui-shadow);min-width:0}
+.fileButton{min-height:var(--agrar-ui-touch);font-size:13px;border-radius:var(--agrar-ui-control-radius);white-space:normal}
+.avatarRow strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.avatarRow p,.section p{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.card{border-color:var(--agrar-ui-border)}
+.avatarRow{background:var(--agrar-ui-soft);border-color:var(--agrar-ui-border)}
+.head h1{color:var(--agrar-ui-ink)}
+.grid input,.grid select{border-radius:var(--agrar-ui-control-radius);border-color:var(--agrar-ui-border)}
+.fileButton{min-height:44px!important;font-size:13px!important;color:var(--agrar-ui-accent)!important}

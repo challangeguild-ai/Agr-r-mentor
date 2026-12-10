@@ -11,3 +11,8 @@
 .eventDetails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px;margin-top:12px;font-size:12px;line-height:1.5}
 .eventDetails span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:700px){.summaryHeading h2{font-size:14px}.eventCard{padding:13px}.eventDetails{grid-template-columns:minmax(0,1fr)}}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.summaryHeading h2{font-size:17px;line-height:1.35}
+.eventCard:not(.highRisk){background:var(--agrar-ui-surface);box-shadow:var(--agrar-ui-shadow)}
+.eventDetails,.eventTitle small{font-size:12px;line-height:1.5}

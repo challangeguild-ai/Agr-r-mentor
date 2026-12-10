@@ -32,3 +32,12 @@
 .badge,.emptyIcon{background:var(--agrar-ui-soft,#e9f3eb);color:var(--agrar-ui-accent,#246b49)}
 .nameCell strong,.empty strong{color:var(--agrar-ui-ink,#223329)}
 .empty,.table{background:var(--agrar-ui-surface,#fff)}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.table,.empty{background:var(--agrar-ui-surface);border-radius:var(--agrar-ui-card-radius);box-shadow:var(--agrar-ui-shadow);min-width:0}
+.categoryTabs button,.actions button,.clear{min-height:var(--agrar-ui-touch);font-size:13px;border-radius:var(--agrar-ui-control-radius);white-space:normal}
+.nameCell strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.nameCell small,.scope,.size,.row time{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.table,.empty{border-color:var(--agrar-ui-border)}
+.searchWrap input,.toolbar select{min-height:44px;border-radius:var(--agrar-ui-control-radius)}
+@media(max-width:767px){.searchWrap input,.toolbar select{font-size:16px}}

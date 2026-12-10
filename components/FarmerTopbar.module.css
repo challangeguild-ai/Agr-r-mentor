@@ -53,3 +53,11 @@
 .bar{min-height:var(--agrar-ui-header-height);gap:12px}
 .profileText strong{font-size:12px}.profileText small{font-size:11px}
 @media(max-width:767px){.bar{min-height:var(--agrar-ui-mobile-header-height);position:relative;top:auto;gap:6px}}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.search>span,.profile{color:var(--agrar-ui-ink)!important}
+.search:focus-within{border-color:var(--agrar-ui-focus);box-shadow:0 0 0 3px var(--agrar-ui-soft)}
+.avatar,.menuFallback{background:var(--agrar-ui-soft);color:var(--agrar-ui-accent)}
+.menu>a{color:var(--agrar-ui-ink)}
+.menu>a:hover{background:var(--agrar-ui-soft);color:var(--agrar-ui-accent)}
+.profile:focus-visible,.menu>a:focus-visible,.logout:focus-visible{outline-color:var(--agrar-ui-focus)!important}

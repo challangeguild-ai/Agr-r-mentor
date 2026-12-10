@@ -50,3 +50,10 @@
  .infoCard dd,.healthCard dd{font-size:12px}
  .healthRing strong{font-size:14px}
 }
+
+/* Final subpage component scale – preserve domain/status colors. */
+.stats article,.infoCard,.mapCard,.healthCard{background:var(--agrar-ui-surface);border-radius:var(--agrar-ui-card-radius);box-shadow:var(--agrar-ui-shadow);min-width:0}
+.tabs a,.fieldHeroState>a{min-height:var(--agrar-ui-touch);font-size:13px;border-radius:var(--agrar-ui-control-radius);white-space:normal}
+.infoCard h2,.mapCard h2,.healthCard h2{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.stats article small,.infoCard dt,.healthCard dt{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.stats article,.infoCard,.mapCard,.healthCard{border-color:var(--agrar-ui-border)}

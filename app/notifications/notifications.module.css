@@ -26,3 +26,10 @@
  .actions{grid-column:2;flex-wrap:wrap}
  .actions a,.actions button{min-height:42px;font-size:11.5px}
 }
+
+/* Final subpage component scale – preserve domain/status colors. */
+.card,.item{background:var(--agrar-ui-surface);border-radius:var(--agrar-ui-card-radius);box-shadow:var(--agrar-ui-shadow);min-width:0}
+.toolbar a,.toolbar button,.actions a,.actions button{min-height:var(--agrar-ui-touch);font-size:13px;border-radius:var(--agrar-ui-control-radius);white-space:normal}
+.body strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.body p,.body small{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.card,.item{border-color:var(--agrar-ui-border)}

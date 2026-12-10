@@ -23,3 +23,9 @@
  .repairForm{grid-template-columns:minmax(0,1fr)}
  .repairForm button{grid-column:auto;width:100%;justify-self:stretch}
 }
+
+/* Final subpage component scale – preserve domain/status colors. */
+.summaryHeading h2{font-size:17px;line-height:1.35}
+.taskCard{background:var(--agrar-ui-surface);box-shadow:var(--agrar-ui-shadow)}
+.repairForm label{font-size:13px}
+@media(max-width:767px){.repairForm select,.repairForm input:not([type="hidden"]){font-size:16px}}

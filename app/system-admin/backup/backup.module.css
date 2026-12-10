@@ -6,3 +6,8 @@
 .securityNotice strong{color:var(--agrar-ui-accent)}
 .securityNotice p{margin:7px 0 0;font-size:12px;line-height:1.55;color:var(--agrar-ui-ink)}
 @media(max-width:767px){.backupPanel{padding:14px!important}.panelHeading h2{font-size:17px}.backupPanel :global(.btn-primary){width:100%;white-space:normal}}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.panelHeading h2{font-size:17px;line-height:1.35}
+.securityNotice p,.description{font-size:13px;line-height:1.55}
+.backupPanel :global(.btn-primary){min-height:var(--agrar-ui-touch);white-space:normal}

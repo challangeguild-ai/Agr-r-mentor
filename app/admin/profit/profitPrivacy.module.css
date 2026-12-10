@@ -16,3 +16,11 @@
 .link:hover,.link:focus-visible{background:#e8f2f9;outline-color:#2b6797}
 @media(max-width:1050px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.hero{padding:20px 16px;align-items:flex-start}.lock{width:42px;height:42px;font-size:22px}.hero h2{font-size:18px}.metrics{grid-template-columns:1fr}.notice{padding:15px}}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.metric{min-height:var(--agrar-ui-metric-height);background:var(--agrar-ui-surface);border-color:var(--agrar-ui-border);border-radius:var(--agrar-ui-card-radius);box-shadow:var(--agrar-ui-shadow)}
+.metric strong,.noticeIcon{color:var(--agrar-ui-accent)}
+.metric small,.metric span{font-size:12px;line-height:1.5;color:var(--agrar-ui-muted)}
+.notice{background:var(--agrar-ui-soft);border-color:var(--agrar-ui-border);border-radius:var(--agrar-ui-card-radius)}
+.notice h2{font-size:17px;color:var(--agrar-ui-ink)}
+.link{min-height:44px;border-radius:var(--agrar-ui-control-radius);border-color:var(--agrar-ui-border);color:var(--agrar-ui-accent)!important;white-space:normal}

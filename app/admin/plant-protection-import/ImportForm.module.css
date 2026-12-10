@@ -25,3 +25,10 @@
  .submit{grid-column:auto;width:100%}
  .catalogCard button{width:100%}
 }
+
+/* Final subpage component scale – preserve domain/status colors. */
+.catalogCard,.catalogForm{box-shadow:var(--agrar-ui-shadow)}
+.catalogCard p,.catalogForm label{font-size:13px;line-height:1.5}
+.catalogForm :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),select){min-height:44px;border-radius:var(--agrar-ui-control-radius)}
+.catalogCard button,.catalogForm button{min-height:44px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.progressFill{transition:none}}

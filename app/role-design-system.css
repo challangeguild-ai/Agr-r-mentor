@@ -183,3 +183,83 @@
 }
 @media(max-width:359px){.farmer-app,.agrar-role-ui{--agrar-ui-metric-columns:1}}
 @media(prefers-reduced-motion:reduce){[data-portal-drawer],[data-portal-drawer] a{transition:none!important}}
+
+
+/* Shared forms and map tools. Preserve semantic status colors and Leaflet controls. */
+:is(.farmer-app,.agrar-role-ui) :is(.admin-form,.portal-map-form) label{
+ font-size:13px;line-height:1.5;color:var(--agrar-ui-ink);min-width:0;overflow-wrap:anywhere;
+}
+:is(.farmer-app,.agrar-role-ui) :is(.admin-form,.portal-map-form) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea){
+ width:100%;max-width:100%;min-width:0;min-height:44px;
+ border:1px solid var(--agrar-ui-border);border-radius:var(--agrar-ui-control-radius);
+ background:var(--agrar-ui-surface);color:var(--agrar-ui-ink);font-size:14px;line-height:1.45;
+}
+:is(.farmer-app,.agrar-role-ui) :is(.admin-form,.portal-map-form) :is(input[type="checkbox"],input[type="radio"]){
+ accent-color:var(--agrar-ui-accent);width:20px!important;height:20px!important;min-height:20px!important;flex-shrink:0;
+}
+:is(.farmer-app,.agrar-role-ui) :is(.admin-form,.portal-map-form) input[type="file"]{
+ max-width:100%;min-width:0;width:100%;font-size:13px;line-height:1.4;
+}
+:is(.farmer-app,.agrar-role-ui) :is(.admin-form,.portal-map-form) input[type="file"]::file-selector-button{
+ min-height:44px;max-width:100%;margin-right:8px;padding:8px 12px;
+ border:1px solid var(--agrar-ui-border);border-radius:var(--agrar-ui-control-radius);
+ background:var(--agrar-ui-soft);color:var(--agrar-ui-accent);font-weight:750;
+}
+.portal-map-canvas{
+ width:100%;height:420px;isolation:isolate;position:relative;z-index:0;
+ border:1px solid var(--agrar-ui-border,#dfe3d9);border-radius:var(--agrar-ui-card-radius,13px);
+ overflow:hidden;background:var(--agrar-ui-soft,#e7ece7);
+}
+.field-map-panel-compact .portal-map-canvas{height:260px}
+.portal-map-form{display:grid;gap:12px;margin-top:14px;min-width:0}
+.portal-map-tools{
+ display:grid;gap:9px;padding:14px;min-width:0;
+ border:1px solid var(--agrar-ui-border,#dfe3d9);border-radius:var(--agrar-ui-card-radius,13px);
+ background:var(--agrar-ui-surface,#fffdf8);color:var(--agrar-ui-ink,#1d3026);
+}
+.portal-map-tools small{font-size:12px;line-height:1.5;color:var(--agrar-ui-muted,#69776e);overflow-wrap:anywhere}
+.portal-map-tools a{color:var(--agrar-ui-accent,#12613f);text-decoration:underline}
+:is(.farmer-app,.agrar-role-ui) .portal-form-section-heading{
+ display:grid;gap:4px;padding:12px 14px;min-width:0;
+ border:1px solid var(--agrar-ui-border);border-radius:var(--agrar-ui-card-radius);
+ background:var(--agrar-ui-soft);color:var(--agrar-ui-ink);
+}
+.portal-form-section-heading h3{margin:0;font-size:17px;line-height:1.35}
+.portal-form-section-heading p{margin:0;font-size:12px;line-height:1.5;color:var(--agrar-ui-muted)}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled span{
+ min-height:44px!important;padding:7px 10px!important;white-space:normal!important;
+ border-radius:var(--agrar-ui-control-radius)!important;
+ border-color:var(--agrar-ui-border);font-size:12px!important;background:var(--agrar-ui-surface);
+ color:var(--agrar-ui-muted);
+}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled span.active{
+ color:var(--agrar-ui-accent);background:var(--agrar-ui-soft);border-color:var(--agrar-ui-focus);
+}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled span[aria-current="step"]{
+ color:#fff;background:var(--agrar-ui-accent);border-color:var(--agrar-ui-accent);
+}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled i{background:var(--agrar-ui-border)}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-summary>div{
+ background:var(--agrar-ui-surface);border-color:var(--agrar-ui-border);border-radius:var(--agrar-ui-control-radius);
+}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-summary small{color:var(--agrar-ui-muted);font-size:12px}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-summary strong{color:var(--agrar-ui-ink);font-size:14px}
+:is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-actions button{min-height:44px;height:auto;white-space:normal}
+.portal-catalog-reference{
+ padding:12px;border:1px solid var(--agrar-ui-border,#dfe3d9);border-radius:var(--agrar-ui-card-radius,13px);
+ background:var(--agrar-ui-soft,#e7f3e8);color:var(--agrar-ui-ink,#1d3026);font-size:13px;line-height:1.5;overflow-wrap:anywhere;
+}
+@media(max-width:767px){
+ :is(.farmer-app,.agrar-role-ui) :is(.admin-form,.portal-map-form) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea){font-size:16px}
+ .portal-map-canvas{height:clamp(300px,52vh,420px)}
+ .field-map-panel-compact .portal-map-canvas{height:260px}
+ .portal-map-form>.btn{width:100%;white-space:normal}
+ :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px}
+ :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled i{display:none!important}
+ :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-actions>span{display:none}
+ :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-actions>button:only-of-type{grid-column:1/-1}
+}
+@media(max-width:359px){
+ :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled{grid-template-columns:minmax(0,1fr)!important}
+}

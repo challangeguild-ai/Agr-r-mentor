@@ -64,3 +64,13 @@
  .fieldMeta span{font-size:11px}
  .status{font-size:10.5px}
 }
+
+/* Final subpage component scale – preserve domain/status colors. */
+.toolbar,.fieldCard{background:var(--agrar-ui-surface);border-radius:var(--agrar-ui-card-radius);box-shadow:var(--agrar-ui-shadow);min-width:0}
+.primary,.mapButton,.filters a,.viewOption{min-height:var(--agrar-ui-touch);font-size:13px;border-radius:var(--agrar-ui-control-radius);white-space:normal}
+.fieldHead strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.fieldHead small,.fieldMeta span{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.fieldCard:not(.fieldCritical):not(.fieldAttention):not(.fieldGood){border-color:var(--agrar-ui-border)}
+.titleRow h1{font-size:clamp(25px,2.4vw,32px);line-height:1.2;color:var(--agrar-ui-ink)}
+.titleRow p{font-size:13px;line-height:1.5;color:var(--agrar-ui-muted)}
+@media(max-width:767px){.titleRow h1{font-size:23px}.titleRow p{font-size:12.5px}}

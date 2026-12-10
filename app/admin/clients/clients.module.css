@@ -6,3 +6,9 @@
 .scope :global(.advisor-client-card strong){color:var(--agrar-ui-ink)}
 .scope :global(.advisor-client-card small){color:var(--agrar-ui-muted)}
 .scope :global(.advisor-client-stats span){background:var(--agrar-ui-soft);border-color:var(--agrar-ui-border);color:var(--agrar-ui-ink)}
+
+/* Final subpage component scale – preserve domain/status colors. */
+.scope :global(.advisor-client-card strong){font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.scope :global(.advisor-client-card small){font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.scope :global(.advisor-client-stats span){font-size:12px;line-height:1.4}
+.scope :global(.advisor-client-card .ghost-btn){min-height:var(--agrar-ui-touch);white-space:normal;overflow-wrap:anywhere}
