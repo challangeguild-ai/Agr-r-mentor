@@ -12,7 +12,7 @@ begin
  if p_status is null or p_status not in ('open','in_progress') or p_expected_status is null or p_expected_status not in ('open','in_progress') or p_expected_updated_at is null or char_length(btrim(coalesce(p_reason,''))) not between 8 and 400 then raise exception 'Invalid repair'; end if;
  select * into v_before from public.tasks where id=p_task for update;
  if not found or v_before.status is distinct from p_expected_status or v_before.updated_at is distinct from p_expected_updated_at then raise exception 'Stale task state'; end if;
- if v_before.status not in ('open','in_progress') or coalesce(v_before.review_status,'none')<>'none' or v_before.linked_operation_id is not null or v_before.completed_at is not null or v_before.reviewed_at is not null or exists(select 1 from public.task_execution_reports where task_id=p_task) then raise exception 'Professional workflow cannot be bypassed'; end if;
+ if v_before.status not in ('open','in_progress') or v_before.review_status is distinct from 'not_required' or v_before.linked_operation_id is not null or v_before.completed_at is not null or v_before.reviewed_at is not null or v_before.reviewed_by is not null or exists(select 1 from public.task_execution_reports where task_id=p_task) then raise exception 'Professional workflow cannot be bypassed'; end if;
  if p_status=v_before.status then return true; end if;
  update public.tasks set status=p_status,updated_at=now() where id=p_task returning * into v_after;
  insert into public.admin_audit_events(actor_user_id,action,target_type,target_id,reason,before_state,after_state,metadata)

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {canAdminRepairTask,financeGrantEffective} from "../lib/systemAdminSafety.ts";
 test("support cannot overwrite professional completion or pending review",()=>{
- assert.equal(canAdminRepairTask({status:"open",review_status:"none"}),true);
- for(const t of [{status:"done"},{status:"submitted"},{status:"cancelled"},{status:"open",review_status:"pending"},{status:"in_progress",linked_operation_id:"x"},{status:"open",completed_at:"x"}])assert.equal(canAdminRepairTask(t),false);
+ assert.equal(canAdminRepairTask({status:"open",review_status:"not_required"}),true);
+ for(const t of [{status:"done"},{status:"submitted"},{status:"cancelled"},{status:"open",review_status:"pending"},{status:"open",review_status:"none"},{status:"open",review_status:"not_required",reviewed_by:"x"},{status:"in_progress",linked_operation_id:"x"},{status:"open",completed_at:"x"}])assert.equal(canAdminRepairTask(t),false);
 });
 test("financial access becomes invalid with owner or role changes",()=>{
  const g={owner_id:"a",revoked_at:null},p={role:"advisor",system_role:"user"};

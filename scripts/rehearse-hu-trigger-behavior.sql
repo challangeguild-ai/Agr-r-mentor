@@ -1,7 +1,7 @@
 -- Only executed inside the local rollback rehearsal, never against production.
 -- Use a temporary clone with actual trigger definitions; no customer rows/IDs.
 CREATE TEMP TABLE rehearsal_hu_operations
- (LIKE public.field_operations INCLUDING DEFAULTS) ON COMMIT DROP;
+ (LIKE public.field_operations INCLUDING DEFAULTS INCLUDING CONSTRAINTS) ON COMMIT DROP;
 INSERT INTO rehearsal_hu_operations(farm_id,field_id,created_by,operation_date,operation_type,country_code,notes)
  VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
  '00000000-0000-0000-0000-000000000001',current_date,'plant_protection','HU','legacy fixture');
@@ -12,7 +12,7 @@ BEGIN
  WHERE tgrelid='public.field_operations'::regclass
  AND tgname IN ('field_operations_prepare_snapshot','guard_hu_plant_protection_regulatory_status','guard_hu_manual_snapshot_integrity')
  LOOP
-  ddl:=replace(t.def,' ON public.field_operations ',' ON pg_temp.rehearsal_hu_operations ');
+  ddl:=regexp_replace(t.def,' ON (public\.)?field_operations ',' ON pg_temp.rehearsal_hu_operations ');
   IF ddl=t.def THEN RAISE EXCEPTION 'Cannot safely retarget fixture trigger'; END IF;
   EXECUTE ddl;
  END LOOP;
@@ -33,11 +33,11 @@ BEGIN
  THEN RAISE EXCEPTION 'Legacy attestation fabricated'; END IF;
  -- Negative cases must fail for the intended guard, not a random SQL error.
  FOR bad IN SELECT * FROM (VALUES
-   ('HU',false,1::numeric,'actual','l/ha'),
-   ('HU',true,0::numeric,'actual','l/ha'),
+   ('HU',false,1::numeric,'custom','l/ha'),
+   ('HU',true,0::numeric,'custom','l/ha'),
    ('HU',true,1::numeric,'official_max','l/ha'),
-   ('HU',true,1::numeric,'actual',''),
-   ('SK',true,1::numeric,'actual','l/ha')
+   ('HU',true,1::numeric,'custom',''),
+   ('SK',true,1::numeric,'custom','l/ha')
  ) AS x(country,attested,dose,mode,unit)
  LOOP
   rejection:=null;
@@ -51,7 +51,7 @@ BEGIN
   THEN RAISE EXCEPTION 'Incorrect rejection for %',bad; END IF;
  END LOOP;
  INSERT INTO rehearsal_hu_operations(farm_id,field_id,created_by,operation_date,operation_type,country_code,product_name,crop,dose,dose_mode,dose_unit,permit_check_attested)
- VALUES(fixture,fixture,fixture,current_date,'plant_protection','HU','__AGRARMENTOR_SYNTHETIC_TEST__','test crop',1,'actual','l/ha',true)
+ VALUES(fixture,fixture,fixture,current_date,'plant_protection','HU','__AGRARMENTOR_SYNTHETIC_TEST__','test crop',1,'custom','l/ha',true)
  RETURNING id INTO manual_id;
  UPDATE rehearsal_hu_operations SET catalog_mode='official',catalog_snapshot='{"official":true}',regulatory_snapshot='{"verification_status":"verified"}',authorization_number='forged'
  WHERE id=manual_id;

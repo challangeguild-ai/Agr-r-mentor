@@ -21,7 +21,7 @@ function statusLabel(status: string | null | undefined) {
 export default async function SupportPage() {
   const supabase = await createSystemAdminDataClient();
   const [taskRead,farmRead,fieldRead,profileRead] = await Promise.all([
-    supabase.from("tasks").select("id,title,status,priority,due_date,farm_id,field_id,assigned_to,created_at,updated_at,review_status,linked_operation_id,completed_at,reviewed_at").order("created_at", {ascending: false}).limit(120),
+    supabase.from("tasks").select("id,title,status,priority,due_date,farm_id,field_id,assigned_to,created_at,updated_at,review_status,linked_operation_id,completed_at,reviewed_at,reviewed_by").order("created_at", {ascending: false}).limit(120),
     supabase.from("farms").select("id,name,owner_id"),
     supabase.from("fields").select("id,name,farm_id"),
     supabase.from("profiles").select("id,full_name,role,system_role"),

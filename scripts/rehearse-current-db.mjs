@@ -8,10 +8,12 @@ const huPath="supabase/migrations/20261120110000_manual_hu_spraying_log_guard.sq
 const proofPath="supabase/migrations/20261119110000_verified_task_proof_rpc_guard.sql";
 const gatePath="scripts/check-android-production-gates.sql";
 const behaviorPath="scripts/rehearse-hu-trigger-behavior.sql";
+const adminPath="scripts/sql/system-admin-task-repair-draft.sql";
+const adminBehaviorPath="scripts/rehearse-admin-repair-behavior.sql";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 export function buildRehearsal(readFile=read){
- const hu=readFile(huPath), proof=readFile(proofPath), gates=readFile(gatePath), behavior=readFile(behaviorPath);
+ const hu=readFile(huPath), proof=readFile(proofPath), gates=readFile(gatePath), behavior=readFile(behaviorPath), admin=readFile(adminPath), adminBehavior=readFile(adminBehaviorPath);
  const start=proof.indexOf("create or replace function public.verified_task_proof_policy_version()");
  if(start<0)throw Error("Missing GPS capability marker");
  const marker=proof.slice(start).trim();
@@ -21,7 +23,7 @@ export function buildRehearsal(readFile=read){
  const gateBody=gates.match(/^BEGIN READ ONLY;\s*([\s\S]*?)\s*ROLLBACK;\s*$/m)?.[1];
  if(!gateBody||!gateBody.includes("GPS szerverfüggvény")||!gateBody.endsWith("ORDER BY ready,gate;"))throw Error("Unexpected gate source");
  const gateQuery=gateBody.slice(0,-1);
- for(const sql of [hu,marker,gateQuery,behavior]){
+ for(const sql of [hu,marker,gateQuery,behavior,admin,adminBehavior]){
   if(/^\s*(BEGIN(?:\s+TRANSACTION)?|COMMIT|ROLLBACK|END TRANSACTION)\s*;/im.test(sql)||/^\s*\\/m.test(sql))
    throw Error("Unexpected transaction or psql command in source");
  }
@@ -36,10 +38,12 @@ BEGIN
    ('20261119110000_verified_task_proof_rpc_guard','da4aebf859b3e1c16a963d656d5cfbe2'),
    ('20261119123000_field_boundary_proposals','c2b4755d681fd94b113dbf0be1508d1f'),
    ('20261119211340_notification_email_send_quota','f8678a27cd0c1fd0448689c464cb91e1')
-  ))<>5 THEN RAISE EXCEPTION 'Unexpected migration history'; END IF;
+  ))<>5 OR (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE name IN ('20261119080000_general_task_attestation_review','20261119093000_authorized_advisor_notifications','20261119110000_verified_task_proof_rpc_guard','20261119123000_field_boundary_proposals','20261119211340_notification_email_send_quota'))<>5 OR (SELECT count(DISTINCT name) FROM supabase_migrations.schema_migrations WHERE name IN ('20261119080000_general_task_attestation_review','20261119093000_authorized_advisor_notifications','20261119110000_verified_task_proof_rpc_guard','20261119123000_field_boundary_proposals','20261119211340_notification_email_send_quota'))<>5 THEN RAISE EXCEPTION 'Unexpected migration history'; END IF;
  IF EXISTS(SELECT 1 FROM supabase_migrations.schema_migrations WHERE name='20261120110000_manual_hu_spraying_log_guard')
  OR to_regprocedure('public.verified_task_proof_policy_version()') IS NOT NULL
  OR to_regprocedure('public.hu_manual_spraying_policy_version()') IS NOT NULL
+ OR to_regprocedure('public.system_admin_task_repair_version()') IS NOT NULL
+ OR to_regprocedure('public.system_admin_repair_task(uuid,uuid,text,timestamptz,text,text)') IS NOT NULL
  OR EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='field_operations' AND column_name='permit_check_attested')
  THEN RAISE EXCEPTION 'Already changed or incompatible restore'; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=to_regprocedure('public.submit_verified_task_execution(uuid,text,date,numeric,text,numeric,numeric,text,text,text,numeric,numeric)')
@@ -54,7 +58,7 @@ BEGIN
 END;
 $pre$;`,
  "CREATE TEMP TABLE rehearsal_operations ON COMMIT DROP AS SELECT id,to_jsonb(o) AS old_row FROM public.field_operations o;",
- marker,hu,
+ marker,hu,admin,
  "CREATE TEMP TABLE rehearsal_gates ON COMMIT DROP AS "+gateQuery+";",
  "TABLE rehearsal_gates;",
  `DO $post$
@@ -70,7 +74,7 @@ BEGIN
  THEN RAISE EXCEPTION 'Direct trigger execution exposed'; END IF;
 END;
 $post$;`,
- behavior,
+ behavior,adminBehavior,
  "ROLLBACK;","\\echo LOCAL_FORWARD_REHEARSAL_PASS_ROLLBACK"
  ].join("\n")+"\n";
 }

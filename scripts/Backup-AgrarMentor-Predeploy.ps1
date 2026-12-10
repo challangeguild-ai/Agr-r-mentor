@@ -40,7 +40,9 @@ Write-Host "Új mentési mappa: $backupDir"
 $dumpSpecs = @(
     @{ File = 'roles.sql'; Extra = @('--role-only'); MinimumBytes = 40 },
     @{ File = 'schema.sql'; Extra = @(); MinimumBytes = 100 },
-    @{ File = 'data.sql'; Extra = @('--data-only', '--use-copy'); MinimumBytes = 1024 }
+    @{ File = 'data.sql'; Extra = @('--data-only', '--use-copy'); MinimumBytes = 1024 },
+    @{ File = 'history_schema.sql'; Extra = @('--schema', 'supabase_migrations'); MinimumBytes = 100 },
+    @{ File = 'history_data.sql'; Extra = @('--data-only', '--use-copy', '--schema', 'supabase_migrations'); MinimumBytes = 100 }
 )
 foreach ($spec in $dumpSpecs) {
     $targetFile = Join-Path $backupDir $spec.File
@@ -93,6 +95,44 @@ foreach ($table in $requiredTables) {
     }
 }
 
+# The CLI excludes managed migration history unless explicitly requested.
+$historyText = [System.IO.File]::ReadAllText((Join-Path $backupDir 'history_data.sql'))
+if ($historyText -notmatch '(?m)^COPY\s+"?supabase_migrations"?\."?schema_migrations"?\s+.*FROM stdin;\s*
+foreach ($spec in $dumpSpecs) {
+    $file = Join-Path $backupDir $spec.File
+    $fileChecks += [ordered]@{
+        file = $spec.File
+        bytes = (Get-Item -LiteralPath $file).Length
+        sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+$tableSummary = [ordered]@{}
+foreach ($table in $requiredTables) { $tableSummary[$table] = $rowsByTable[$table] }
+$manifest = [ordered]@{
+    project_ref = $projectRef
+    captured_at_utc = (Get-Date).ToUniversalTime().ToString('o')
+    cli = $cliPackage
+    files = $fileChecks
+    copy_blocks = $opened
+    critical_table_rows = $tableSummary
+    migration_history_included = $true
+    storage_object_bytes_included = $false
+    restore_verified = $false
+    encrypted_by_script = $false
+    production_modified = $false
+}
+$manifestPath = Join-Path $backupDir 'manifest.json'
+$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+
+Write-Host "FRISS AGRARMENTOR DB-MENTES: SIKERES – $opened lezárt COPY blokk."
+foreach ($table in $requiredTables) { Write-Host "${table}: $($rowsByTable[$table]) sor" }
+Write-Host "Mentési mappa: $backupDir"
+Write-Host 'FONTOS: a dump nincs e szkript által titkosítva. Kizárólag titkosított, hozzáférés-védett helyen tárold. A mentés visszaállítása még nincs igazolva. Ez adatbázis-dump. A Storage fájlok tartalmát külön kell őrizni; éles migráció vagy telepítés NEM történt.'
+ -or
+    $historyText -notmatch '20261119110000_verified_task_proof_rpc_guard') {
+    throw 'A migrációs előzmények mentése nem ellenőrizhető.'
+}
+Remove-Variable historyText
 $fileChecks = @()
 foreach ($spec in $dumpSpecs) {
     $file = Join-Path $backupDir $spec.File

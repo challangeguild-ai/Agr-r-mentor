@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {buildRehearsal,containerName} from "../scripts/rehearse-current-db.mjs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-test("current restore rehearses only the two missing guards and rolls back",()=>{
+test("current restore rehearses the missing guards and admin repair and rolls back",()=>{
  const sql=buildRehearsal(read);
  assert.match(sql,/^BEGIN;$/m);
  assert.match(sql,/^ROLLBACK;$/m);
@@ -28,4 +28,15 @@ test("HU trigger behavioral rehearsal uses temporary fixtures and tests metadata
  assert.match(sql,/Attestation removal not rejected/);
  assert.match(sql,/Legacy attestation fabricated/);
  assert.ok(sql.indexOf("$behavior$;")<sql.lastIndexOf("ROLLBACK;"));
+});
+
+test("integrated rehearsal uses valid schema enums and tests admin audit before rollback",()=>{
+ const sql=buildRehearsal(read);
+ assert.match(sql,/INCLUDING DEFAULTS INCLUDING CONSTRAINTS/);
+ assert.match(sql,/'HU',true,1::numeric,'custom'/);
+ assert.match(sql,/v_before.review_status is distinct from 'not_required'/);
+ assert.match(sql,/Admin repair mutation\/audit not confirmed/);
+ assert.match(sql,/Professional completion bypass accepted/);
+ assert.ok(sql.indexOf("$admin_test$;")<sql.lastIndexOf("ROLLBACK;"));
+ assert.match(sql,/count\(DISTINCT name\)/);
 });
