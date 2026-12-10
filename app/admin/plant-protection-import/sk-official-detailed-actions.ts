@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import {carryUksupIdentity,fetchOfficialUksup,officialUksupUrl} from "@/lib/uksupImportSafety";
 
 type Row = Record<string, string>;
 
@@ -416,12 +417,7 @@ function sheetRows(sheet: XLSX.WorkSheet): SheetParseResult {
       if (h) row[h] = String(cells?.[i] ?? "").trim();
     });
 
-    for (const key of ["name", "authorization_number", "function_type", "ingredient"]) {
-      if (row[key]) carry[key] = row[key];
-      else if (carry[key]) row[key] = carry[key];
-    }
-
-    if (!row.name || !row.crop) continue;
+    if (!carryUksupIdentity(row,carry)) continue;
     const n = normalizeRow(row);
     if (n.name && n.crop) out.push(n);
   }
@@ -499,7 +495,7 @@ async function fetchText(url: string, timeout = 15000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), timeout);
   try {
-    const r = await fetch(url, {
+    const r = await fetchOfficialUksup(url, {
       cache: "no-store",
       signal: c.signal,
       headers: {
@@ -518,7 +514,7 @@ async function fetchBinary(url: string, timeout = 30000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), timeout);
   try {
-    const r = await fetch(url, {
+    const r = await fetchOfficialUksup(url, {
       cache: "no-store",
       signal: c.signal,
       headers: {
@@ -566,7 +562,7 @@ async function discoverWorkbook() {
 
       for (const candidate of candidates) {
         try {
-          const url = new URL(candidate.href, page).toString();
+          const url = officialUksupUrl(candidate.href,page);
           const buffer = await fetchBinary(url);
           const parsed = workbookRows(buffer);
           return { url, ...parsed };
