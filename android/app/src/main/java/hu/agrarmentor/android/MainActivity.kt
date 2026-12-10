@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import hu.agrarmentor.android.ui.AgrarMentorApp
+import hu.agrarmentor.android.ui.AgrarDesign
 
 class MainActivity : ComponentActivity() {
  override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,9 +17,10 @@ class MainActivity : ComponentActivity() {
   enableEdgeToEdge()
   setContent {
    MaterialTheme(colorScheme=lightColorScheme(
-    primary=Color(0xFF0A613C),onPrimary=Color.White,
-    primaryContainer=Color(0xFFE6F3E7),onPrimaryContainer=Color(0xFF073F2B)
-   )) {
+    primary=Color(0xFF12613F),onPrimary=Color.White,
+    primaryContainer=Color(0xFFE7F3E8),onPrimaryContainer=Color(0xFF00543B),
+    background=AgrarDesign.cream,onBackground=AgrarDesign.ink,surface=AgrarDesign.surface,onSurface=AgrarDesign.ink
+   ),shapes=AgrarDesign.shapes,typography=AgrarDesign.typography) {
     Surface {
      AgrarMentorApp()
     }

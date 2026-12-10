@@ -51,10 +51,10 @@ internal fun TaskDispatchScreen(session:AuthorizedSession,colors:PortalPalette,o
  val people=choices?.people?.filter{it.farmId==farmId}.orEmpty()
  val validDue=due.isBlank()||runCatching{LocalDate.parse(due).toString()==due}.getOrDefault(false)
  Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
-  Text("Új munka kiosztása a gazdaság aktív munkatársának. A jogosultságot mentéskor a szerver is ellenőrzi.",color=Color(0xFF6C7D72),fontSize=13.sp)
+  Text("Új munka kiosztása a gazdaság aktív munkatársának. A jogosultságot mentéskor a szerver is ellenőrzi.",color=AgrarDesign.subdued,fontSize=13.sp)
   if(loading)CircularProgressIndicator(color=colors.accent)
   else if(choices?.farms.isNullOrEmpty()){
-   Text("Nincs olyan gazdaság, amelyben munkakiosztási jogosultságod lenne.",color=Color(0xFF6C7D72))
+   Text("Nincs olyan gazdaság, amelyben munkakiosztási jogosultságod lenne.",color=AgrarDesign.subdued)
   }else{
    Card(colors){
     Text("Gazdaság",fontWeight=FontWeight.Bold,color=colors.accent)
@@ -68,7 +68,7 @@ internal fun TaskDispatchScreen(session:AuthorizedSession,colors:PortalPalette,o
      Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
       fields.forEach{field->FilterChip(selected=fieldId==field.id,onClick={fieldId=field.id;success=null},label={Text(field.name)})}
      }
-     if(fields.isEmpty())Text("Ebben a gazdaságban nincs elérhető földtábla.",color=Color(0xFF6C7D72),fontSize=12.sp)
+     if(fields.isEmpty())Text("Ebben a gazdaságban nincs elérhető földtábla.",color=AgrarDesign.subdued,fontSize=12.sp)
      Text("Végrehajtó",fontWeight=FontWeight.Bold,color=colors.accent)
      Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
       people.forEach{person->FilterChip(selected=personId==person.id,onClick={personId=person.id;success=null},label={Text(person.name)})}
@@ -101,7 +101,7 @@ internal fun TaskDispatchScreen(session:AuthorizedSession,colors:PortalPalette,o
        finally{saving=false}
       }
      },enabled=!saving&&fieldId.isNotBlank()&&personId.isNotBlank()&&title.isNotBlank()&&validDue,
-      colors=ButtonDefaults.buttonColors(containerColor=colors.accent),shape=RoundedCornerShape(12.dp)){
+      colors=ButtonDefaults.buttonColors(containerColor=colors.accent),shape=AgrarDesign.controlShape){
       Text(if(saving)"Mentés…" else "Munka kiosztása")
      }
      TextButton(onClick={onNavigate("/tasks")}){Text("Teendők megtekintése")}

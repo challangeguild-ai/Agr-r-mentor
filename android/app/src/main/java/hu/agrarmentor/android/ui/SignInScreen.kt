@@ -45,13 +45,13 @@ fun SignInScreen(gateway:SupabaseAuthGateway,onAuthenticated:(AuthorizedSession)
   }
  }
 
- Column(Modifier.fillMaxSize().background(Color(0xFFF7F5EE)).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=34.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+ Column(Modifier.fillMaxSize().background(AgrarDesign.cream).windowInsetsPadding(WindowInsets.safeDrawing).imePadding().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=34.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
   Image(painterResource(R.drawable.agrar_mentor_logo_on_light),"Agrár Mentor",Modifier.fillMaxWidth().height(92.dp),contentScale=ContentScale.Fit)
   Spacer(Modifier.height(25.dp))
-  Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
+  Card(colors=CardDefaults.cardColors(containerColor=AgrarDesign.surface),shape=AgrarDesign.cardShape,modifier=Modifier.fillMaxWidth()){
    Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-    Text(if(challenge==null)"Belépés" else "Kétlépcsős hitelesítés",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=Color(0xFF163E2A))
-    Text(if(challenge==null)"Egy alkalmazás, a jogosultságodnak megfelelő felülettel." else "Írd be a hitelesítő alkalmazásod hatjegyű kódját.",color=Color(0xFF64746B))
+    Text(if(challenge==null)"Belépés" else "Kétlépcsős hitelesítés",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=AgrarDesign.ink)
+    Text(if(challenge==null)"Egy alkalmazás, a jogosultságodnak megfelelő felülettel." else "Írd be a hitelesítő alkalmazásod hatjegyű kódját.",color=AgrarDesign.subdued)
     if(challenge==null){
      OutlinedTextField(value=email,onValueChange={email=it},label={Text("E-mail-cím")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),singleLine=true,modifier=Modifier.fillMaxWidth())
      OutlinedTextField(value=password,onValueChange={password=it},label={Text("Jelszó")},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),modifier=Modifier.fillMaxWidth())
@@ -59,7 +59,7 @@ fun SignInScreen(gateway:SupabaseAuthGateway,onAuthenticated:(AuthorizedSession)
      OutlinedTextField(value=code,onValueChange={code=it.filter(Char::isDigit).take(6)},label={Text("Hitelesítőkód")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),modifier=Modifier.fillMaxWidth(),leadingIcon={Icon(Icons.Default.Lock,null)})
     }
     if(error!=null)Text(error!!,color=Color(0xFFB1303E),style=MaterialTheme.typography.bodyMedium)
-    if(resetMessage!=null)Text(resetMessage!!,color=Color(0xFF0A613C),style=MaterialTheme.typography.bodyMedium)
+    if(resetMessage!=null)Text(resetMessage!!,color=Color(0xFF12613F),style=MaterialTheme.typography.bodyMedium)
     Button(
      onClick={
       waiting=true;error=null;resetMessage=null
@@ -70,8 +70,8 @@ fun SignInScreen(gateway:SupabaseAuthGateway,onAuthenticated:(AuthorizedSession)
       }
      },
      enabled=!waiting&&gateway.isConfigured&&(if(challenge==null)email.isNotBlank()&&password.isNotBlank()else code.length==6),
-     colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0A613C)),
-     shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)
+     colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF12613F)),
+     shape=AgrarDesign.controlShape,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)
     ){Text(if(waiting)"Ellenőrzés…" else if(challenge==null)"Belépés" else "Kód ellenőrzése")}
     if(challenge==null){
      TextButton(onClick={

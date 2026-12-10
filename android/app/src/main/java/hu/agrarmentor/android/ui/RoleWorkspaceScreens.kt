@@ -41,8 +41,8 @@ import hu.agrarmentor.android.data.teamRoleLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val Ink=Color(0xFF24372E)
-private val SoftInk=Color(0xFF718078)
+private val Ink=AgrarDesign.ink
+private val SoftInk=AgrarDesign.subdued
 private val Critical=Color(0xFFC9424E)
 private val Attention=Color(0xFFE3AD37)
 
@@ -87,11 +87,11 @@ private fun AdvisorDashboard(data:AdvisorWorkspace,colors:PortalPalette,onNaviga
  val pending=data.tasks.count{it.status=="submitted"}
  val open=data.tasks.count{it.status in setOf("open","in_progress")&&it.reportReviewStatus!="pending"}
  PortalHero("Mai szakmai áttekintés","Ügyfelek, feladatok és nyitott jelzések",colors,onClick={onNavigate("/admin/daily-work")})
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   Box(Modifier.weight(1f)){PortalMetric("Ügyfelek",data.clients.size.toString(),colors){onNavigate("/admin/clients")}}
   Box(Modifier.weight(1f)){PortalMetric("Táblák",data.totalFields.toString(),colors){onNavigate("/admin/map")}}
  }
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   Box(Modifier.weight(1f)){PortalMetric("Nyitott teendők",open.toString(),colors){onNavigate("/admin/tasks")}}
   Box(Modifier.weight(1f)){PortalMetric("Ellenőrzésre vár",pending.toString(),colors){onNavigate("/admin/tasks/review")}}
  }
@@ -259,11 +259,11 @@ internal fun AdvisorTeamScreen(session:AuthorizedSession,colors:PortalPalette){
    TextButton(onClick={revision++}){Text("Újrapróbálás")}
   }else team?.let{members->
    val active=members.filter{it.active}
-   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
     Box(Modifier.weight(1f)){PortalMetric("Aktív munkatárs",active.size.toString(),colors){teamFilter="active"}}
     Box(Modifier.weight(1f)){PortalMetric("Vezető / agronómus",active.count{it.memberRole in listOf("manager","agronomist")}.toString(),colors){teamFilter="leaders"}}
    }
-   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
     Box(Modifier.weight(1f)){PortalMetric("Gépkezelő",active.count{it.memberRole=="operator"}.toString(),colors){teamFilter="operator"}}
     Box(Modifier.weight(1f)){PortalMetric("Kombájnos",active.count{it.memberRole=="harvester"}.toString(),colors){teamFilter="harvester"}}
    }
@@ -316,7 +316,7 @@ internal fun AdvisorClientDossierScreen(clientId:String,session:AuthorizedSessio
     client.phone?.let{Text("Telefon: $it",color=SoftInk,fontSize=13.sp)}
     Text("${client.farms.size} gazdaság · ${client.farms.sumOf{it.fields.size}} földtábla",color=colors.accent,fontSize=14.sp)
    }
-   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
     Box(Modifier.weight(1f)){PortalMetric("Nyitott teendők",client.openTasks.toString(),colors){onNavigate("/admin/tasks")}}
     Box(Modifier.weight(1f)){PortalMetric("Ellenőrzésre vár",client.awaitingReview.toString(),colors){onNavigate("/admin/tasks")}}
    }
@@ -438,7 +438,7 @@ private fun AdvisorTasks(data:AdvisorWorkspace,colors:PortalPalette,session:Auth
        },enabled=openingPhoto==null){Text(if(openingPhoto==task.id)"Fotó megnyitása…" else "Helyszíni fénykép ellenőrzése",color=colors.accent)}
       }?:Text("A GPS- és fotóigazolás hiányzik vagy hibás; jóváhagyás nem engedélyezett.",color=Critical,fontSize=12.sp)
      }
-     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
       if(task.fieldId==null||task.evidence!=null)TextButton(onClick={reviewing=task to true;note="";evidenceConfirmed=false}){Text("Jóváhagyom",color=colors.accent)}
       TextButton(onClick={reviewing=task to false;note="";evidenceConfirmed=false}){Text("Visszaküldöm",color=Critical)}
      }
@@ -545,11 +545,11 @@ private fun AdminDashboard(data:AdminWorkspace,colors:PortalPalette,onNavigate:(
  val open=data.tasks.count{it.status!="done"&&it.status!="cancelled"}
  val high=data.securityEvents.count{it.riskScore>=70}
  PortalHero("Rendszerfelügyelet","Admin támogatási mód · minden beavatkozás naplózandó",colors,onClick={onNavigate("/system-admin/support")})
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   Box(Modifier.weight(1f)){PortalMetric("Felhasználók",data.users.size.toString(),colors){onNavigate("/system-admin/users")}}
   Box(Modifier.weight(1f)){PortalMetric("Gazdaságok",data.farms.toString(),colors){onNavigate("/system-admin/farms")}}
  }
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   Box(Modifier.weight(1f)){PortalMetric("Táblák",data.fields.toString(),colors){onNavigate("/system-admin/fields")}}
   Box(Modifier.weight(1f)){PortalMetric("Nyitott feladatok",open.toString(),colors){onNavigate("/system-admin/support")}}
  }
@@ -630,7 +630,7 @@ private fun AdminUsers(data:AdminWorkspace,colors:PortalPalette){
  var opened by remember{mutableStateOf<String?>(null)}
  var search by remember{mutableStateOf("")}
  var shown by remember{mutableIntStateOf(40)}
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   Box(Modifier.weight(1f)){PortalMetric("Gazdálkodók",data.users.count{it.role=="farmer"&&it.systemRole!="admin"}.toString(),colors){roleFilter="farmer";shown=40}}
   Box(Modifier.weight(1f)){PortalMetric("Szaktanácsadók",data.users.count{it.role=="advisor"&&it.systemRole!="admin"}.toString(),colors){roleFilter="advisor";shown=40}}
  }
@@ -674,7 +674,7 @@ private fun AdminSupport(data:AdminWorkspace,colors:PortalPalette){
  var search by remember{mutableStateOf("")}
  var shown by remember{mutableIntStateOf(40)}
  val open=data.tasks.count{it.status!="done"&&it.status!="cancelled"}
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   Box(Modifier.weight(1f)){PortalMetric("Betöltött feladat",data.tasks.size.toString(),colors){onlyOpen=false}}
   Box(Modifier.weight(1f)){PortalMetric("Nem lezárt",open.toString(),colors){onlyOpen=true}}
  }

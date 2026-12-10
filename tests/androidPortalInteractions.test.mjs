@@ -18,9 +18,9 @@ test("roles share the reference layout but keep green, blue and burgundy palette
  for(const role of ["FARMER","ADVISOR","SYSTEM_ADMIN"]){
   assert.match(main,new RegExp(`PortalRole\\.${role}->PortalPalette\\(`));
  }
- assert.match(main,/0xFF0A613C/); // farmer green
- assert.match(main,/0xFF2366A3/); // advisor blue
- assert.match(main,/0xFF92313D/); // administrator burgundy
+ assert.match(main,/0xFF12613F/); // farmer green
+ assert.match(main,/0xFF286F9C/); // advisor blue
+ assert.match(main,/0xFF94323D/); // administrator burgundy
  assert.match(main,/if\(session==null\)\{\s*SignInScreen\(/);
  assert.match(main,/ModalDrawerSheet\([^\n]+drawerContainerColor=colors\.drawer/);
  assert.match(theme,/colors\.drawer\.copy/);
@@ -31,7 +31,7 @@ test("roles share the reference layout but keep green, blue and burgundy palette
  assert.match(main,/primaryContainer=colors\.tint,onPrimaryContainer=colors\.drawer/);
  const activity=read("android/app/src/main/java/hu/agrarmentor/android/MainActivity.kt");
  assert.match(activity,/MaterialTheme\(colorScheme=lightColorScheme\(/);
- assert.match(activity,/primary=Color\(0xFF0A613C\)/);
+ assert.match(activity,/primary=Color\(0xFF12613F\)/);
 });
 
 test("reference-inspired header alerts and account buttons have real role-specific destinations",()=>{

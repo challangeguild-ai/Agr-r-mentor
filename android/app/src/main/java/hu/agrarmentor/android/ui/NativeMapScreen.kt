@@ -54,17 +54,17 @@ internal fun NativeMapScreen(session:AuthorizedSession,colors:PortalPalette,onNa
   finally{loading=false}
  }
  Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-  Text("Élő földtáblahatárok, a jogosultságod szerint. Térképadatok: OpenFreeMap / OpenStreetMap.",color=Color(0xFF6C7D72),fontSize=12.sp)
+  Text("Élő földtáblahatárok, a jogosultságod szerint. Térképadatok: OpenFreeMap / OpenStreetMap.",color=colors.muted,fontSize=12.sp)
   if(loading)CircularProgressIndicator(color=colors.accent)
   else if(failed)LoadError(colors,onRetry={revision++})
-  else if(fields.isEmpty())Text("Nincs megjeleníthető földtábla.",color=Color(0xFF6C7D72))
+  else if(fields.isEmpty())Text("Nincs megjeleníthető földtábla.",color=colors.muted)
   else{
    NativeFieldMap(fields)
    Text("${fields.size} földtábla · ${fields.count{it.boundary!=null}} poligonnal · ${fields.count{NativeMapGeoJson.center(it)!=null}} elhelyezve",color=colors.accent,fontSize=13.sp)
    fields.take(shownCount).forEach{field->
     Card(colors,onClick={onNavigate("/fields/${field.id}")}){
-     Text(field.name,color=Color(0xFF1D3026))
-     Text(field.farmName,color=Color(0xFF6C7D72),fontSize=12.sp)
+     Text(field.name,color=colors.ink)
+     Text(field.farmName,color=colors.muted,fontSize=12.sp)
      TextButton(onClick={onNavigate("/fields/${field.id}")}){Text("Adatlap");androidx.compose.material3.Icon(Icons.Default.ChevronRight,null)}
     }
    }

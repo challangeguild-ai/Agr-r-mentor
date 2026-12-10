@@ -21,8 +21,8 @@ import hu.agrarmentor.android.data.FarmerOverview
 import hu.agrarmentor.android.data.FarmerOverviewRepository
 import java.util.Locale
 
-private val MainText=Color(0xFF1D3026)
-private val SupportingText=Color(0xFF6C7D72)
+private val MainText=AgrarDesign.ink
+private val SupportingText=AgrarDesign.subdued
 private val ErrorRed=Color(0xFFBE3744)
 
 /** Real farmer dashboard; values are read from RLS-protected Supabase records. */
@@ -45,11 +45,11 @@ internal fun FarmerDashboardScreen(session:AuthorizedSession,colors:PortalPalett
   if(busy)CircularProgressIndicator(color=colors.accent)
   else if(error)LoadError(colors,onRetry={revision++})
   else overview?.let{data->
-   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
     Box(Modifier.weight(1f)){PortalMetric("Összterület",String.format(Locale.forLanguageTag("hu-HU"),"%.1f ha",data.totalAreaHa),colors){onNavigate("/fields")}}
     Box(Modifier.weight(1f)){PortalMetric("Aktív tábla",data.activeFieldsCount.toString(),colors){onNavigate("/fields")}}
    }
-   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   Row(horizontalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
     Box(Modifier.weight(1f)){PortalMetric("Nyitott teendő",data.openTasksCount.toString(),colors){onNavigate("/tasks")}}
     Box(Modifier.weight(1f)){PortalMetric("Figyelmet igényel",data.attentionFieldsCount.toString(),colors){onNavigate("/fields/attention")}}
    }

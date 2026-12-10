@@ -106,15 +106,16 @@ internal fun FieldTaskProofDialog(
   else error="A pontos GPS-helymeghatározást engedélyezni kell a feladat igazolásához."
  }
  AlertDialog(
+  shape=AgrarDesign.cardShape,
   onDismissRequest={if(!busy)onDismiss()},
   title={Text("${task.title} – GPS-es teljesítés")},
   text={
-   Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
+   Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
     Text("A munkát a helyszíni GPS-mérés és fotó alapján a szaktanácsadó ellenőrizheti.")
     OutlinedButton(onClick={
      if(ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)
       locate()else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
-    },enabled=!busy){Text(if(position==null)"1. Friss GPS-pozíció kérése"else "GPS ±${position!!.accuracyMeters.toInt()} m – újramérés")}
+    },enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=AgrarDesign.touch)){Text(if(position==null)"1. Friss GPS-pozíció kérése"else "GPS ±${position!!.accuracyMeters.toInt()} m – újramérés")}
     if(position!=null){
      Text(if(position!!.isFresh())"Helyzet rögzítve; legfeljebb 15 percig használható."else"A helyzet pontatlan vagy lejárt. Kérj újat.")
     }
@@ -126,7 +127,7 @@ internal fun FieldTaskProofDialog(
       pendingCapture=uri to file
       camera.launch(uri)
      }catch(e:Exception){error="A kamera nem indítható: ${e.message?:"ismeretlen hiba"}"}
-    },enabled=!busy){Text("2. Helyszíni fénykép készítése")}
+    },enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=AgrarDesign.touch)){Text("2. Helyszíni fénykép készítése")}
     if(photo!=null){
      Image(bitmap=photo!!.asImageBitmap(),contentDescription="Helyszíni fotó",modifier=Modifier.fillMaxWidth().height(130.dp))
      Text("Fotó kész · ${imageBytes!!.size/1024} KB")

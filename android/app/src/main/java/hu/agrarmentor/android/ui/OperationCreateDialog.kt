@@ -96,8 +96,9 @@ internal fun OperationCreateDialog(
    else null
   }.getOrElse{it.message?:"Érvénytelen számérték."}
  }
- AlertDialog(onDismissRequest={if(!saving)onDismiss()},title={Text("Művelet rögzítése · ${step+1}/3")},
-  text={Column(Modifier.fillMaxWidth().heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)){
+ AlertDialog(onDismissRequest={if(!saving)onDismiss()},shape=AgrarDesign.cardShape,title={Text("Művelet rögzítése · ${step+1}/3")},
+  text={Column(Modifier.fillMaxWidth().heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
+   PortalSteps(listOf("Alapadatok","Végrehajtási adatok","Gép és ellenőrzés"),step)
    if(previous!=null)Text("A korábban megkezdett mentést folytatod. Új azonosító nem jön létre.",color=OperationHint,fontSize=12.sp)
    if(loading)CircularProgressIndicator(color=colors.accent)
    else if(fields.isEmpty())Text("Nem található saját földtábla. Műveletet csak a gazdaság tulajdonosa rögzíthet.",color=OperationError,fontSize=12.sp)
@@ -105,7 +106,7 @@ internal fun OperationCreateDialog(
     0->{
      Text("1. Alapadatok",fontWeight=FontWeight.Bold)
      Box{
-      OutlinedButton(onClick={fieldMenu=true},enabled=!saving){Text("Földtábla: ${selected?.name?:"Válassz"}")}
+      OutlinedButton(onClick={fieldMenu=true},enabled=!saving,modifier=Modifier.fillMaxWidth().heightIn(min=AgrarDesign.touch)){Text("Földtábla: ${selected?.name?:"Válassz"}")}
       DropdownMenu(expanded=fieldMenu,onDismissRequest={fieldMenu=false}){
        fields.forEach{field->DropdownMenuItem(text={Text("${field.farmName} · ${field.name}")},onClick={
         if(fieldId!=field.id){productId=null;useId=null;product="";crop="";target="";permitAcknowledged=false;dose="";doseUnit="";doseMode="custom";requestedApproverId=null}
@@ -116,7 +117,7 @@ internal fun OperationCreateDialog(
      if(selected?.areaHa!=null)Text("Tábla mérete: ${selected.areaHa} ha",color=OperationHint,fontSize=12.sp)
      OutlinedTextField(date,{date=it.take(10)},label={Text("Művelet dátuma (ÉÉÉÉ-HH-NN)")},singleLine=true,modifier=Modifier.fillMaxWidth())
      Box{
-      OutlinedButton(onClick={typeMenu=true},enabled=!saving){Text("Típus: ${OperationCreateRules.types.find{it.first==type}?.second?:"Válassz"}")}
+      OutlinedButton(onClick={typeMenu=true},enabled=!saving,modifier=Modifier.fillMaxWidth().heightIn(min=AgrarDesign.touch)){Text("Típus: ${OperationCreateRules.types.find{it.first==type}?.second?:"Válassz"}")}
       DropdownMenu(expanded=typeMenu,onDismissRequest={typeMenu=false}){
        OperationCreateRules.types.forEach{(key,label)->DropdownMenuItem(text={Text(label)},onClick={
         if(type!=key){productId=null;useId=null;product="";crop="";target="";permitAcknowledged=false;dose="";doseUnit="";doseMode="custom";requestedApproverId=null}

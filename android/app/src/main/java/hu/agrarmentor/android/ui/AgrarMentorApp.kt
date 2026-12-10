@@ -58,15 +58,15 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private val CanvasCream=AgrarDesign.cream
-private val CardWhite=Color(0xFFFFFEFC)
+private val CardWhite=AgrarDesign.surface
 private val DarkText=AgrarDesign.ink
 private val MutedText=AgrarDesign.subdued
 
-internal data class PortalPalette(val accent:Color,val tint:Color,val border:Color,val drawer:Color)
+internal data class PortalPalette(val accent:Color,val tint:Color,val border:Color,val drawer:Color,val ink:Color=AgrarDesign.ink,val muted:Color=AgrarDesign.subdued)
 private fun palette(role:PortalRole)=when(role){
- PortalRole.FARMER->PortalPalette(Color(0xFF0A613C),Color(0xFFE6F3E7),Color(0xFFD7E5D8),Color(0xFF073F2B))
- PortalRole.ADVISOR->PortalPalette(Color(0xFF2366A3),Color(0xFFE7F1FA),Color(0xFFD7E4ED),Color(0xFF153A60))
- PortalRole.SYSTEM_ADMIN->PortalPalette(Color(0xFF92313D),Color(0xFFF9E9EC),Color(0xFFE9D6D9),Color(0xFF64232F))
+ PortalRole.FARMER->PortalPalette(Color(0xFF12613F),Color(0xFFE7F3E8),Color(0xFFDFE3D9),Color(0xFF00543B))
+ PortalRole.ADVISOR->PortalPalette(Color(0xFF286F9C),Color(0xFFE8F2F9),Color(0xFFDCE4E9),Color(0xFF173B61),Color(0xFF1D3140),Color(0xFF697987))
+ PortalRole.SYSTEM_ADMIN->PortalPalette(Color(0xFF94323D),Color(0xFFF8E9EB),Color(0xFFE9DCE0),Color(0xFF681F28),Color(0xFF392429),Color(0xFF7C6C70))
 }
 
 /**
@@ -153,9 +153,11 @@ private fun PortalShell(role:PortalRole,session:AuthorizedSession,reconnectWarni
   primaryContainer=colors.tint,onPrimaryContainer=colors.drawer,
   secondary=colors.accent,onSecondary=Color.White,
   secondaryContainer=colors.tint,onSecondaryContainer=colors.drawer,
-  background=CanvasCream,onBackground=DarkText,
-  surface=CardWhite,onSurface=DarkText,outline=colors.border
- )){
+  background=CanvasCream,onBackground=colors.ink,
+  surface=CardWhite,onSurface=colors.ink,onSurfaceVariant=colors.muted,
+  surfaceVariant=colors.tint,outline=colors.border,outlineVariant=colors.border,
+  error=Color(0xFFB1303E),onError=Color.White
+ ),shapes=AgrarDesign.shapes,typography=AgrarDesign.typography){
   ModalNavigationDrawer(
    drawerState=drawerState,
    gesturesEnabled=true,
@@ -185,7 +187,7 @@ private fun AppHeader(role:PortalRole,colors:PortalPalette,onMenu:()->Unit,onNav
   PortalRole.SYSTEM_ADMIN->"/system-admin/profile"
  }
  Column(Modifier.fillMaxWidth().background(CardWhite).windowInsetsPadding(WindowInsets.statusBars)){
-  Row(Modifier.fillMaxWidth().heightIn(min=60.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
+  Row(Modifier.fillMaxWidth().heightIn(min=64.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
    androidx.compose.foundation.Image(painterResource(R.drawable.agrar_mentor_logo_on_light),"Agrár Mentor",Modifier.widthIn(max=148.dp).height(50.dp),contentScale=ContentScale.Fit)
    Spacer(Modifier.weight(1f))
    IconButton(onClick={onNavigate(attention)}){
@@ -209,16 +211,16 @@ private fun RoleBottomBar(role:PortalRole,route:String,colors:PortalPalette,onNa
     selected=active==item.route,
     onClick={onNavigate(item.route)},
     icon={Icon(tabIcon(index,role),contentDescription=null,modifier=Modifier.size(23.dp))},
-    label={Text(shortTabLabel(role,index),fontSize=10.sp,maxLines=1)},
+    label={Text(shortTabLabel(role,index),fontSize=11.sp,maxLines=2)},
     alwaysShowLabel=true,
-    colors=NavigationBarItemDefaults.colors(selectedIconColor=colors.accent,selectedTextColor=colors.accent,indicatorColor=colors.tint,unselectedIconColor=MutedText,unselectedTextColor=MutedText)
+    colors=NavigationBarItemDefaults.colors(selectedIconColor=colors.accent,selectedTextColor=colors.accent,indicatorColor=colors.tint,unselectedIconColor=colors.muted,unselectedTextColor=colors.muted)
    )
   }
   NavigationBarItem(
    selected=active==null,
    onClick=onMenu,
    icon={Icon(Icons.Default.Menu,contentDescription=null,modifier=Modifier.size(23.dp))},
-   label={Text("Menü",fontSize=10.sp)},alwaysShowLabel=true,
+   label={Text("Menü",fontSize=11.sp)},alwaysShowLabel=true,
    colors=NavigationBarItemDefaults.colors(selectedIconColor=colors.accent,selectedTextColor=colors.accent,indicatorColor=colors.tint,unselectedIconColor=MutedText,unselectedTextColor=MutedText)
   )
  }
@@ -234,6 +236,19 @@ private fun tabIcon(index:Int,role:PortalRole) = when(role){
  PortalRole.FARMER->listOf(Icons.Default.Home,Icons.Default.Map,Icons.Default.List,Icons.Default.CheckCircle)[index]
  PortalRole.ADVISOR->listOf(Icons.Default.Home,Icons.Default.People,Icons.Default.DateRange,Icons.Default.Map)[index]
  PortalRole.SYSTEM_ADMIN->listOf(Icons.Default.Home,Icons.Default.List,Icons.Default.People,Icons.Default.Warning)[index]
+}
+
+private fun portalRouteIcon(route:String)=when{
+ route in setOf("/dashboard","/admin","/system-admin")->Icons.Default.Home
+ route.contains("map")||route.contains("fields")->Icons.Default.Map
+ route.contains("tasks")||route.contains("approvals")->Icons.Default.CheckCircle
+ route.contains("clients")||route.contains("users")||route.contains("team")->Icons.Default.People
+ route.contains("security")->Icons.Default.Warning
+ route.contains("notifications")->Icons.Default.Notifications
+ route.contains("profile")->Icons.Default.AccountCircle
+ route.contains("daily-work")||route.contains("workday")||route.contains("timeline")||route.contains("visits")->Icons.Default.DateRange
+ route.contains("operations")||route.contains("documents")->Icons.Default.List
+ else->Icons.Default.ChevronRight
 }
 
 @Composable
@@ -262,7 +277,7 @@ private fun RoleDrawer(role:PortalRole,route:String,colors:PortalPalette,onNavig
     trailingIcon={if(query.isNotEmpty())IconButton(onClick={query=""}){Icon(Icons.Default.Close,"Keresés törlése",tint=Color.White)}},
     placeholder={Text("Menüpont keresése",fontSize=14.sp,color=Color.White.copy(alpha=.75f))},
     modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp),
-    shape=RoundedCornerShape(14.dp),
+    shape=AgrarDesign.controlShape,
     colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=AgrarDesign.gold,unfocusedBorderColor=Color.White.copy(alpha=.55f))
    )
    LazyColumn(modifier=Modifier.weight(1f),contentPadding=PaddingValues(start=10.dp,end=10.dp,bottom=25.dp)){
@@ -272,12 +287,13 @@ private fun RoleDrawer(role:PortalRole,route:String,colors:PortalPalette,onNavig
      }
      items(entries,key={it.route}){destination->
       NavigationDrawerItem(
-       label={Text(destination.title,fontSize=14.sp,maxLines=2)},
+       label={Text(destination.title,fontSize=14.sp,lineHeight=19.sp)},
        selected=route==destination.route,
        onClick={onNavigate(destination.route)},
-       icon={Icon(if(destination.route.contains("map")||destination.route.contains("fields"))Icons.Default.Map else Icons.Default.ChevronRight,null,modifier=Modifier.size(19.dp))},
+       icon={Icon(portalRouteIcon(destination.route),null,modifier=Modifier.size(20.dp))},
+       shape=AgrarDesign.controlShape,
        colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=colors.accent,selectedTextColor=Color.White,selectedIconColor=AgrarDesign.gold,unselectedTextColor=Color.White,unselectedIconColor=Color.White.copy(alpha=.85f)),
-       modifier=Modifier.padding(vertical=2.dp)
+       modifier=Modifier.padding(vertical=2.dp).heightIn(min=AgrarDesign.touch)
       )
      }
     }
@@ -307,10 +323,10 @@ private fun PortalContent(role:PortalRole,route:String,colors:PortalPalette,sess
   route.startsWith("/system-admin/fields/")->"Gazdaság földtáblái"
   else->"Részletek"
  }
- LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
+ LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(horizontal=12.dp,vertical=16.dp),verticalArrangement=Arrangement.spacedBy(AgrarDesign.gap)){
   item{
    Text(role.title.uppercase(),color=colors.accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
-   Text(title,color=DarkText,fontSize=28.sp,fontWeight=FontWeight.ExtraBold,lineHeight=33.sp)
+   Text(title,color=colors.ink,fontSize=23.sp,fontWeight=FontWeight.ExtraBold,lineHeight=29.sp)
    HorizontalDivider(color=colors.border,modifier=Modifier.padding(top=8.dp))
   }
   if(reconnectWarning)item{
@@ -898,7 +914,8 @@ private fun GenericScreen(title:String,role:PortalRole,colors:PortalPalette,onNa
 }
 
 @Composable
-internal fun Card(colors:PortalPalette,background:Color=CardWhite,border:Color=colors.border,onClick:(()->Unit)?=null,content:@Composable ColumnScope.()->Unit){
- val base=Modifier.fillMaxWidth().border(1.dp,border,RoundedCornerShape(17.dp)).background(background,RoundedCornerShape(17.dp))
- Column(if(onClick!=null)base.clickable(onClick=onClick).padding(16.dp)else base.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
+internal fun Card(colors:PortalPalette,background:Color=CardWhite,border:Color=colors.border,onClick:(()->Unit)?=null,minimumHeight:androidx.compose.ui.unit.Dp=0.dp,content:@Composable ColumnScope.()->Unit){
+ val shape=AgrarDesign.cardShape
+ val base=Modifier.fillMaxWidth().heightIn(min=minimumHeight).border(1.dp,border,shape).background(background,shape)
+ Column(if(onClick!=null)base.clickable(onClick=onClick).heightIn(min=AgrarDesign.touch).padding(14.dp)else base.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
 }

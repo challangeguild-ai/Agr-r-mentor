@@ -1,0 +1,5 @@
+# Design finalization III – native Android (2026-12-10)
+
+The three authenticated roles use the web accent, tint, border, surface and canvas colors, shared 13 dp cards and 9 dp controls, common Material typography, at least 48 dp for explicit primary touch targets, adaptive photo hero, and common drawer icon rules. Native bottom navigation stays for all roles; it deliberately differs from the mobile web drawer-only navigation. The three-step operation wizard retains its existing validation and submit action; only the progress presentation changes. GPS capture and verification retain their existing rules. The login theme matches the role-neutral green web entry point.
+
+Verification: web static source tests and preview build only. A complete Gradle build, lint and device screenshots (phone and tablet, small widths, font scale 1.0/1.3/2.0, keyboard and screen reader) are still required. No claim of an APK or production deployment. Some individual Compose screens still use local style values and need visual review. See scripts/Build-AgrarMentor-AndroidLocal.ps1 for the local debug build. No database changes.
