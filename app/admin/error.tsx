@@ -1,0 +1,2 @@
+"use client";
+export default function AdvisorError({reset}:{error:Error&{digest?:string};reset:()=>void}){return <main className="admin-shell"><section className="panel" role="alert"><h1>A szakmai adatok betöltése megszakadt</h1><p>Az üres vagy hiányos adatok nem tekinthetők igazolt állapotnak. Próbáld újra a betöltést.</p><button className="btn btn-primary" type="button" onClick={reset}>Újrapróbálás</button></section></main>}

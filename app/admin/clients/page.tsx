@@ -1,3 +1,6 @@
+import {requirePortalReads,isOpenPortalTask,isActionablePortalTask,awaitsTaskReview,portalDueDays,readPortalPages} from "@/lib/farmerReadModel";
+import {latestAdvisorInspections,advisorDueCheck,advisorTaskView} from "@/lib/advisorReadModel";
+import {budapestCalendarDate} from "@/lib/weather/rollingPrecipitation";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
@@ -14,22 +17,22 @@ function dateLabel(v:string|null|undefined){return v?new Date(v).toLocaleDateStr
 export default async function ClientsPage(){
  const supabase=await createClient();
  const{data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const{data:me}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();if(me?.role!=="advisor")redirect("/dashboard");
- const[{data:farmers},{data:farms},{data:fields},{data:inspections},{data:tasks},{data:reports}]=await Promise.all([
+ const{data:me,error:meError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();requirePortalReads({error:meError});if(me?.role!=="advisor")redirect("/dashboard");
+ const[farmersRead,farmsRead,fieldsRead,inspectionsRead,tasksRead,reportsRead]=await Promise.all([
   supabase.from("profiles").select("id,full_name,phone").eq("role","farmer").order("full_name"),
   supabase.from("farms").select("id,name,settlement,address,owner_id").order("name"),
   supabase.from("fields").select("id,name,farm_id,area_ha,current_crop").order("name"),
   supabase.from("inspections").select("field_id,condition,inspected_at,next_check_at,issue_status").order("inspected_at",{ascending:false}),
-  supabase.from("tasks").select("farm_id,field_id,status,due_date").neq("status","done"),
+  supabase.from("tasks").select("farm_id,field_id,status,review_status,due_date").not("status","in","(done,cancelled)"),
   supabase.from("farmer_reports").select("field_id,status,created_at").neq("status","closed")
  ]);
- const latest=new Map<string,any>();for(const i of inspections??[])if(i.field_id&&!latest.has(i.field_id))latest.set(i.field_id,i);
- const today=new Date().toISOString().slice(0,10);
+ requirePortalReads(farmersRead,farmsRead,fieldsRead,inspectionsRead,tasksRead,reportsRead);const farmers=farmersRead.data,farms=farmsRead.data,fields=fieldsRead.data,inspections=inspectionsRead.data,tasks=tasksRead.data,reports=reportsRead.data;const latest=latestAdvisorInspections(inspections??[]);
+ const today=budapestCalendarDate();
  const totalArea=(fields??[]).reduce((s,f)=>s+Number(f.area_ha||0),0);
  const clientRows=(farmers??[]).map(f=>{
   const ownFarms=(farms??[]).filter(x=>x.owner_id===f.id),farmIds=ownFarms.map(x=>x.id),ownFields=(fields??[]).filter(x=>farmIds.includes(x.farm_id)),fieldIds=ownFields.map(x=>x.id);
   const area=ownFields.reduce((s,x)=>s+Number(x.area_ha||0),0),critical=ownFields.filter(x=>latest.get(x.id)?.condition==="critical").length,attention=ownFields.filter(x=>latest.get(x.id)?.condition==="attention").length;
-  const openTasks=(tasks??[]).filter(t=>farmIds.includes(t.farm_id)||fieldIds.includes(t.field_id)),overdue=openTasks.filter(t=>t.due_date&&t.due_date<today).length,openReports=(reports??[]).filter(r=>fieldIds.includes(r.field_id)).length;
+  const openTasks=(tasks??[]).filter(t=>farmIds.includes(t.farm_id)||fieldIds.includes(t.field_id)),overdue=openTasks.filter(t=>isActionablePortalTask(t)&&t.due_date&&t.due_date<today).length,openReports=(reports??[]).filter(r=>fieldIds.includes(r.field_id)).length;
   const dueChecks=countDueFieldChecks(fieldIds,latest,today),last=(inspections??[]).find(i=>fieldIds.includes(i.field_id));
   const score=critical*100+attention*35+dueChecks*25+overdue*20+openReports*15;
   return{farmer:f,ownFarms,ownFields,area,critical,attention,openTasks:openTasks.length,overdue,openReports,dueChecks,last,score};

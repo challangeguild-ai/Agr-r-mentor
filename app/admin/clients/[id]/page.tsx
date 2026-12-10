@@ -1,3 +1,6 @@
+import {requirePortalReads,isOpenPortalTask,isActionablePortalTask,awaitsTaskReview,portalDueDays,readPortalPages} from "@/lib/farmerReadModel";
+import {latestAdvisorInspections,advisorDueCheck,advisorTaskView} from "@/lib/advisorReadModel";
+import {budapestCalendarDate} from "@/lib/weather/rollingPrecipitation";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
@@ -12,21 +15,21 @@ function reportStatus(v:string|null|undefined){if(v==="closed")return"Lezárva";
 
 export default async function ClientDetailPage({params}:{params:Promise<{id:string}>}){
  const{id}=await params;const supabase=await createClient();const{data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const{data:me}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();if(me?.role!=="advisor")redirect("/dashboard");
- const{data:client}=await supabase.from("profiles").select("id,full_name,phone,role").eq("id",id).maybeSingle();if(!client||client.role!=="farmer")notFound();
- const{data:farms}=await supabase.from("farms").select("id,name,settlement,address,owner_id").eq("owner_id",id).order("name");const farmIds=(farms??[]).map(f=>f.id);
- const{data:fields}=farmIds.length?await supabase.from("fields").select("id,name,area_ha,current_crop,crop_year,farm_id").in("farm_id",farmIds).order("name"):{data:[]};const fieldIds=(fields??[]).map(f=>f.id);
- const[{data:tasks},{data:reports},{data:inspections},{data:documents},{data:timeline},{data:visitEvents}]=await Promise.all([
-  farmIds.length?supabase.from("tasks").select("id,title,due_date,status,priority,farm_id,field_id,assigned_to").in("farm_id",farmIds).order("created_at",{ascending:false}).limit(200):Promise.resolve({data:[]}),
-  fieldIds.length?supabase.from("farmer_reports").select("id,title,status,created_at,field_id,advisor_reply").in("field_id",fieldIds).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[]}),
-  fieldIds.length?supabase.from("inspections").select("id,field_id,inspected_at,condition,recommendation,notes,follow_up_status,next_check_at,issue_status").in("field_id",fieldIds).order("inspected_at",{ascending:false}).limit(300):Promise.resolve({data:[]}),
-  farmIds.length?supabase.from("documents").select("id,title,category,created_at,farm_id,field_id").in("farm_id",farmIds).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[]}),
-  farmIds.length?supabase.from("timeline_events").select("id,title,description,event_type,event_at,created_at,field_id,farm_id").in("farm_id",farmIds).order("event_at",{ascending:false}).limit(150):Promise.resolve({data:[]}),
-  farmIds.length?supabase.from("timeline_events").select("id,farm_id,field_id,description,event_at").in("farm_id",farmIds).eq("event_type",ADVISOR_VISIT_EVENT).order("event_at",{ascending:true}).limit(100):Promise.resolve({data:[]})
+ const{data:me,error:meError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();requirePortalReads({error:meError});if(me?.role!=="advisor")redirect("/dashboard");
+ const{data:client,error:clientError}=await supabase.from("profiles").select("id,full_name,phone,role").eq("id",id).maybeSingle();requirePortalReads({error:clientError});if(!client||client.role!=="farmer")notFound();
+ const{data:farms,error:farmError}=await supabase.from("farms").select("id,name,settlement,address,owner_id").eq("owner_id",id).order("name");requirePortalReads({error:farmError});const farmIds=(farms??[]).map(f=>f.id);
+ const{data:fields,error:fieldsError}=farmIds.length?await supabase.from("fields").select("id,name,area_ha,current_crop,crop_year,farm_id").in("farm_id",farmIds).order("name"):{data:[],error:null};requirePortalReads({error:fieldsError});const fieldIds=(fields??[]).map(f=>f.id);
+ const[tasksRead,reportsRead,inspectionsRead,documentsRead,timelineRead,visitEventsRead]=await Promise.all([
+  farmIds.length?supabase.from("tasks").select("id,title,due_date,status,review_status,priority,farm_id,field_id,assigned_to").in("farm_id",farmIds).order("created_at",{ascending:false}).limit(200):Promise.resolve({data:[],error:null}),
+  fieldIds.length?supabase.from("farmer_reports").select("id,title,status,created_at,field_id,advisor_reply").in("field_id",fieldIds).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[],error:null}),
+  fieldIds.length?supabase.from("inspections").select("id,field_id,inspected_at,condition,recommendation,notes,follow_up_status,next_check_at,issue_status").in("field_id",fieldIds).order("inspected_at",{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
+  farmIds.length?supabase.from("documents").select("id,title,category,created_at,farm_id,field_id").in("farm_id",farmIds).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[],error:null}),
+  farmIds.length?supabase.from("timeline_events").select("id,title,description,event_type,event_at,created_at,field_id,farm_id").in("farm_id",farmIds).order("event_at",{ascending:false}).limit(150):Promise.resolve({data:[],error:null}),
+  farmIds.length?supabase.from("timeline_events").select("id,farm_id,field_id,description,event_at").in("farm_id",farmIds).eq("event_type",ADVISOR_VISIT_EVENT).order("event_at",{ascending:true}).limit(100):Promise.resolve({data:[],error:null})
  ]);
- const latest=new Map<string,any>();for(const i of inspections??[])if(i.field_id&&!latest.has(i.field_id))latest.set(i.field_id,i);
- const today=new Date().toISOString().slice(0,10),openTasks=(tasks??[]).filter(t=>t.status!=="done"),overdueTasks=openTasks.filter(t=>t.due_date&&t.due_date<today),openReports=(reports??[]).filter(r=>r.status!=="closed"),totalArea=(fields??[]).reduce((s,f)=>s+Number(f.area_ha||0),0);
- const critical=(fields??[]).filter(f=>latest.get(f.id)?.condition==="critical"),attention=(fields??[]).filter(f=>latest.get(f.id)?.condition==="attention"),dueChecks=(inspections??[]).filter(i=>i.issue_status!=="resolved"&&i.next_check_at&&i.next_check_at<=today);
+ requirePortalReads(tasksRead,reportsRead,inspectionsRead,documentsRead,timelineRead,visitEventsRead);const tasks=tasksRead.data,reports=reportsRead.data,inspections=inspectionsRead.data,documents=documentsRead.data,timeline=timelineRead.data,visitEvents=visitEventsRead.data;const latest=latestAdvisorInspections(inspections??[]);
+ const today=budapestCalendarDate(),openTasks=(tasks??[]).filter(t=>isOpenPortalTask(t.status)),overdueTasks=openTasks.filter(t=>isActionablePortalTask(t)&&t.due_date&&t.due_date<today),openReports=(reports??[]).filter(r=>r.status!=="closed"),totalArea=(fields??[]).reduce((s,f)=>s+Number(f.area_ha||0),0);
+ const critical=(fields??[]).filter(f=>latest.get(f.id)?.condition==="critical"),attention=(fields??[]).filter(f=>latest.get(f.id)?.condition==="attention"),dueChecks=[...latest.values()].filter(i=>advisorDueCheck(i,today));
  const visits=(visitEvents??[]).map(e=>({event:e,visit:decodeAdvisorVisit(e.description)})).filter(x=>x.visit);const nextVisit=visits.find(x=>x.visit?.status==="planned"&&new Date(x.visit.scheduledAt)>=new Date());
  const operations=(timeline??[]).filter(e=>e.event_type==="field_operation"),firstFarm=farms?.[0],firstField=fields?.[0],lastInspection=inspections?.[0];
  const attentionCount=critical.length+attention.length+dueChecks.length+overdueTasks.length+openReports.length;

@@ -1,3 +1,6 @@
+import {requirePortalReads,isOpenPortalTask,isActionablePortalTask,awaitsTaskReview,portalDueDays,readPortalPages} from "@/lib/farmerReadModel";
+import {latestAdvisorInspections,advisorDueCheck,advisorTaskView} from "@/lib/advisorReadModel";
+import {budapestCalendarDate} from "@/lib/weather/rollingPrecipitation";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
@@ -9,18 +12,18 @@ import {decodeHotspot,HOTSPOT_EVENT} from "@/lib/hotspots";
 
 export default async function AdminPrioritiesPage(){
  const supabase=await createClient();const{data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const{data:me}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();if(me?.role!=="advisor")redirect("/dashboard");
- const[{data:fields},{data:farms},{data:farmers},{data:inspections},{data:tasks},{data:reports},{data:seasonEvents},{data:hotspotEvents}]=await Promise.all([
+ const{data:me,error:meError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();requirePortalReads({error:meError});if(me?.role!=="advisor")redirect("/dashboard");
+ const[fieldsRead,farmsRead,farmersRead,inspectionsRead,tasksRead,reportsRead,seasonEventsRead,hotspotEventsRead]=await Promise.all([
   supabase.from("fields").select("id,name,farm_id,area_ha,current_crop").order("name"),
   supabase.from("farms").select("id,name,owner_id").order("name"),
   supabase.from("profiles").select("id,full_name").eq("role","farmer"),
   supabase.from("inspections").select("field_id,condition,inspected_at").order("inspected_at",{ascending:false}),
-  supabase.from("tasks").select("field_id,status,due_date,priority,title"),
+  supabase.from("tasks").select("field_id,status,review_status,due_date,priority,title"),
   supabase.from("farmer_reports").select("field_id,status,created_at,title"),
   supabase.from("timeline_events").select("farm_id,description,event_at,created_at").eq("event_type",SUPERVISION_EVENT).order("event_at",{ascending:false}).limit(500),
   supabase.from("timeline_events").select("id,field_id,description,event_at,created_at").eq("event_type",HOTSPOT_EVENT).order("event_at",{ascending:false}).limit(2000)
  ]);
- const farmMap=new Map((farms??[]).map(x=>[x.id,x]));const ownerMap=new Map((farmers??[]).map(x=>[x.id,x.full_name]));
+ requirePortalReads(fieldsRead,farmsRead,farmersRead,inspectionsRead,tasksRead,reportsRead,seasonEventsRead,hotspotEventsRead);const fields=fieldsRead.data,farms=farmsRead.data,farmers=farmersRead.data,inspections=inspectionsRead.data,tasks=tasksRead.data,reports=reportsRead.data,seasonEvents=seasonEventsRead.data,hotspotEvents=hotspotEventsRead.data;const farmMap=new Map((farms??[]).map(x=>[x.id,x]));const ownerMap=new Map((farmers??[]).map(x=>[x.id,x.full_name]));
  const latest=new Map<string,any>();for(const i of inspections??[])if(i.field_id&&!latest.has(i.field_id))latest.set(i.field_id,i);
  const seasonMap=new Map<string,any>();for(const e of seasonEvents??[])if(e.farm_id&&!seasonMap.has(e.farm_id))seasonMap.set(e.farm_id,decodeSupervisionConfig(e.description)||defaultSupervisionConfig);
  const hotspotMap=new Map<string,any[]>();for(const e of hotspotEvents??[]){const h=decodeHotspot(e.description);if(!h||h.resolved||!e.field_id)continue;const list=hotspotMap.get(e.field_id)||[];list.push(h);hotspotMap.set(e.field_id,list)}
