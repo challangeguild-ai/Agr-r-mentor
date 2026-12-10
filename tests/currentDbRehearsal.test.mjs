@@ -19,3 +19,13 @@ test("reject transaction control and missing capability markers",()=>{
  assert.throws(()=>buildRehearsal(path=>path.includes("manual_hu_spraying")?read(path)+"\nCOMMIT;\n":read(path)),/Unexpected transaction/);
  assert.throws(()=>buildRehearsal(path=>path.includes("verified_task_proof_rpc_guard")?read(path).replace("create or replace function public.verified_task_proof_policy_version()","missing"):read(path)),/Missing GPS/);
 });
+
+test("HU trigger behavioral rehearsal uses temporary fixtures and tests metadata spoofing",()=>{
+ const sql=buildRehearsal(read);
+ assert.match(sql,/CREATE TEMP TABLE rehearsal_hu_operations/);
+ assert.match(sql,/guard_hu_manual_snapshot_integrity/);
+ assert.match(sql,/Manual metadata spoofing was not neutralized/);
+ assert.match(sql,/Attestation removal not rejected/);
+ assert.match(sql,/Legacy attestation fabricated/);
+ assert.ok(sql.indexOf("$behavior$;")<sql.lastIndexOf("ROLLBACK;"));
+});

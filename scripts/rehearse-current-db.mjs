@@ -7,10 +7,11 @@ export const containerName="supabase_db_AgrarMentor-friss-proba";
 const huPath="supabase/migrations/20261120110000_manual_hu_spraying_log_guard.sql";
 const proofPath="supabase/migrations/20261119110000_verified_task_proof_rpc_guard.sql";
 const gatePath="scripts/check-android-production-gates.sql";
+const behaviorPath="scripts/rehearse-hu-trigger-behavior.sql";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 export function buildRehearsal(readFile=read){
- const hu=readFile(huPath), proof=readFile(proofPath), gates=readFile(gatePath);
+ const hu=readFile(huPath), proof=readFile(proofPath), gates=readFile(gatePath), behavior=readFile(behaviorPath);
  const start=proof.indexOf("create or replace function public.verified_task_proof_policy_version()");
  if(start<0)throw Error("Missing GPS capability marker");
  const marker=proof.slice(start).trim();
@@ -20,7 +21,7 @@ export function buildRehearsal(readFile=read){
  const gateBody=gates.match(/^BEGIN READ ONLY;\s*([\s\S]*?)\s*ROLLBACK;\s*$/m)?.[1];
  if(!gateBody||!gateBody.includes("GPS szerverfüggvény")||!gateBody.endsWith("ORDER BY ready,gate;"))throw Error("Unexpected gate source");
  const gateQuery=gateBody.slice(0,-1);
- for(const sql of [hu,marker,gateQuery]){
+ for(const sql of [hu,marker,gateQuery,behavior]){
   if(/^\s*(BEGIN(?:\s+TRANSACTION)?|COMMIT|ROLLBACK|END TRANSACTION)\s*;/im.test(sql)||/^\s*\\/m.test(sql))
    throw Error("Unexpected transaction or psql command in source");
  }
@@ -69,6 +70,7 @@ BEGIN
  THEN RAISE EXCEPTION 'Direct trigger execution exposed'; END IF;
 END;
 $post$;`,
+ behavior,
  "ROLLBACK;","\\echo LOCAL_FORWARD_REHEARSAL_PASS_ROLLBACK"
  ].join("\n")+"\n";
 }

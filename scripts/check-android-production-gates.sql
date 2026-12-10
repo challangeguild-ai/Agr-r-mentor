@@ -56,6 +56,14 @@ WITH checks AS (
     AND t.tgenabled IN ('O','A')
     AND t.tgfoid=to_regprocedure('public.guard_hu_plant_protection_regulatory_status()')
     AND pg_get_triggerdef(t.oid) LIKE '%permit_check_attested%'
+  ) AND EXISTS(
+   SELECT 1 FROM pg_trigger t
+   WHERE t.tgrelid=to_regclass('public.field_operations')
+    AND t.tgname='guard_hu_manual_snapshot_integrity'
+    AND NOT t.tgisinternal AND t.tgenabled IN ('O','A')
+    AND t.tgfoid=to_regprocedure('public.guard_hu_plant_protection_regulatory_status()')
+    AND pg_get_triggerdef(t.oid) LIKE '%regulatory_snapshot%'
+    AND pg_get_triggerdef(t.oid) LIKE '%catalog_snapshot%'
   )
  UNION ALL
  SELECT 'Szemle és látogatás RLS',
