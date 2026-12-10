@@ -3,7 +3,7 @@ import {createAdminClient} from "@/lib/supabase/admin";
 import {syncWeatherNow} from "./actions";
 import styles from "./weather.module.css";
 
-function fmt(v:string|null|undefined){return v?new Date(v).toLocaleString("hu-HU"):"—"}
+function fmt(v:string|null|undefined){return v?new Date(v).toLocaleString("hu-HU",{timeZone:"Europe/Budapest"}):"—"}
 function issueText(value:unknown){
  if(!value||typeof value!=="object")return String(value);
  const item=value as {reason?:unknown;error?:unknown;count?:unknown;stationNumber?:unknown};
@@ -25,6 +25,7 @@ export default async function SystemAdminWeatherPage({searchParams}:{searchParam
  const cronConfigured=Boolean(process.env.CRON_SECRET);
  const lastRun=(runs??[])[0]??null;
  const lastRunOld=lastRun?.started_at?Date.now()-new Date(lastRun.started_at).getTime()>48*60*60*1000:false;
+ const runStuck=lastRun?.status==="running"&&!!lastRun.started_at&&Date.now()-new Date(lastRun.started_at).getTime()>15*60*1000;
  const latestDataOld=latest?.weather_date?Date.now()-new Date(`${latest.weather_date}T12:00:00Z`).getTime()>4*24*60*60*1000:false;
  const hasNoMeasurements=(fieldsCount??0)>0&&weatherCount===0;
  return <main className={styles.page}>
@@ -44,9 +45,9 @@ export default async function SystemAdminWeatherPage({searchParams}:{searchParam
    {sync==="success"?"A kézi HungaroMet-szinkron lefutott. Az eredmények lent ellenőrizhetők.":sync==="partial"?"A kézi szinkron részlegesen sikerült. Néhány tábla vagy állomás adata hiányzik; az okok a futásnaplóban láthatók.":"A kézi HungaroMet-szinkron sikertelen volt. Ellenőrizd a futásnaplót és a szervernaplót."}
   </section>}
 
-  {(runsError||weatherError||!lastRun||lastRunOld||latestDataOld||hasNoMeasurements||lastRun.status==="failed"||lastRun.status==="partial")&&<section role="status" style={{margin:"12px 0",padding:"14px 16px",border:"1px solid #ead09b",background:"#fff8e8",borderRadius:10,color:"#79490e",fontSize:12,lineHeight:1.5}}>
+  {(runsError||weatherError||!lastRun||runStuck||lastRunOld||latestDataOld||hasNoMeasurements||lastRun.status==="failed"||lastRun.status==="partial")&&<section role="status" style={{margin:"12px 0",padding:"14px 16px",border:"1px solid #ead09b",background:"#fff8e8",borderRadius:10,color:"#79490e",fontSize:12,lineHeight:1.5}}>
    <strong>Figyelem: az automatikus csapadéknapló működése nincs teljesen igazolva.</strong>
-   {runsError||weatherError?<p>Nem sikerült kiolvasni a szinkron ellenőrző adatait. {runsError?.message||weatherError?.message}</p>:!lastRun?<p>Még egyetlen szinkronfutás sincs naplózva. A Vercel időzített feladata kizárólag az éles környezetben indul automatikusan; a fejlesztői előnézetben nem. Ellenőrizni kell az éles telepítést és az ottani CRON_SECRET beállítást.</p>:lastRun.status==="failed"?<p>Az utolsó szinkron hibával végződött. A részletek lent, a futásnaplóban láthatók.</p>:lastRun.status==="partial"?<p>Az utolsó szinkron csak részben sikerült. A kihagyott táblák és állomások okai a futásnaplóban láthatók.</p>:hasNoMeasurements?<p>Vannak földtáblák, de még nincs eltárolt napi HungaroMet-mérés. A szinkron tényleges adatbeérkezését ellenőrizni kell.</p>:latestDataOld?<p>A legfrissebb tárolt mérési nap több mint 4 napos. A szinkron ugyan futhatott, de az aktuális csapadékadat még nem igazolt.</p>:<p>Az utolsó szinkron több mint 48 órája indult. Ellenőrizni kell az éles időzítést és a hivatalos adatforrás elérhetőségét.</p>}
+   {runsError||weatherError?<p>Nem sikerült kiolvasni a szinkron ellenőrző adatait. {runsError?.message||weatherError?.message}</p>:!lastRun?<p>Még egyetlen szinkronfutás sincs naplózva. A Vercel időzített feladata kizárólag az éles környezetben indul automatikusan; a fejlesztői előnézetben nem. Ellenőrizni kell az éles telepítést és az ottani CRON_SECRET beállítást.</p>:runStuck?<p>Az utolsó szinkron több mint 15 perce futás alatt maradt. Ellenőrizd a szervernaplót; a megszakadt futás nem igazolja az adatfrissítést.</p>:lastRun.status==="failed"?<p>Az utolsó szinkron hibával végződött. A részletek lent, a futásnaplóban láthatók.</p>:lastRun.status==="partial"?<p>Az utolsó szinkron csak részben sikerült. A kihagyott táblák és állomások okai a futásnaplóban láthatók.</p>:hasNoMeasurements?<p>Vannak földtáblák, de még nincs eltárolt napi HungaroMet-mérés. A szinkron tényleges adatbeérkezését ellenőrizni kell.</p>:latestDataOld?<p>A legfrissebb tárolt mérési nap több mint 4 napos. A szinkron ugyan futhatott, de az aktuális csapadékadat még nem igazolt.</p>:<p>Az utolsó szinkron több mint 48 órája indult. Ellenőrizni kell az éles időzítést és a hivatalos adatforrás elérhetőségét.</p>}
   </section>}
 
   <section className={styles.panel} data-help-block="admin-weather-sync">
@@ -57,7 +58,7 @@ export default async function SystemAdminWeatherPage({searchParams}:{searchParam
     <p><b>Forrás:</b> HungaroMet Meteorológiai Adattár – automata állomások napi adatai.</p>
     <p><b>Jelentés:</b> a <strong>MÉRT</strong> adat a kiválasztott hivatalos mérőállomás mérése; nem állítjuk, hogy a tábla területén fizikailag mért érték.</p>
     <p><b>Napi csapadék:</b> a HungaroMet dokumentáció szerint 06 UTC–következő nap 06 UTC időszakra vonatkozik. A 0 mm mért, csapadékmentes nap; hiányzó adat esetén nem jelenítünk meg kitalált 0 mm-t.</p>
-    <p><b>Fontos:</b> a kézi szinkron valódi mérési sorokat és idővonaleseményeket írhat az adatbázisba. A hétvégi közös teszt előtt nem szükséges elindítani.</p>
+    <p><b>Fontos:</b> a kézi szinkron valódi mérési sorokat és idővonaleseményeket írhat az adatbázisba. Kézi futtatás előtt ellenőrizd, hogy nincs már folyamatban lévő szinkron.</p>
     <a href="https://odp.met.hu/climate/observations_hungary/daily/recent/Leiras_automata_napi-HABP_1D_akt-hu.pdf" target="_blank" rel="noreferrer">Hivatalos adatsor-leírás ↗</a>
    </div>
   </section>

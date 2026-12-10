@@ -19,14 +19,14 @@ export async function GET(req:NextRequest){
  if(!auth.ok)return NextResponse.json({ok:false,error:auth.message},{status:auth.status,headers:{"Cache-Control":"no-store"}});
  try{
   const result=await syncOfficialFieldWeather();
-  const httpStatus=weatherCronHttpStatus(result.totalFields,result.fields);
+  const httpStatus=weatherCronHttpStatus(result.totalFields,result.fields,result.staleFields);
   if(httpStatus===503){
-   console.error("HungaroMet cron: egyetlen meglévő tábla sem kapott mért adatot",{
-    totalFields:result.totalFields,stations:result.stations,stationFailures:result.stationFailures
+   console.error("HungaroMet cron: egyetlen meglévő tábla sem kapott friss mért adatot",{
+    totalFields:result.totalFields,stations:result.stations,stationFailures:result.stationFailures,staleFields:result.staleFields
    });
   }
   return NextResponse.json(httpStatus===503?{
-   ...result,ok:false,error:"Egyetlen meglévő földtáblához sem sikerült napi mérést menteni."
+   ...result,ok:false,error:"Egyetlen meglévő földtáblához sem sikerült friss napi mérést menteni."
   }:result,{status:httpStatus,headers:{"Cache-Control":"no-store"}});
  }catch(error){
   console.error("HungaroMet cron szinkronhiba",error);

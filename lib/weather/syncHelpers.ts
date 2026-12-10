@@ -60,9 +60,16 @@ export function weatherSyncStatus(totalFields:number,syncedFields:number,station
  return stationFailures===0&&staleFields===0&&syncedFields===totalFields?"success":"partial";
 }
 
-/** A cron run that saved no measurements for any existing field is not operational success. */
-export function weatherCronHttpStatus(totalFields:number,syncedFields:number):200|503{
- return totalFields>0&&syncedFields===0?503:200;
+/** The source's daily period starts at 06 UTC and ends at 06 UTC the next day. */
+export function latestClosedMeasurementDay(now:Date=new Date()):string{
+ const day=new Date(now);
+ day.setUTCDate(day.getUTCDate()-(day.getUTCHours()<6?2:1));
+ return day.toISOString().slice(0,10);
+}
+
+/** Historical upserts alone do not prove an operationally fresh sync. */
+export function weatherCronHttpStatus(totalFields:number,syncedFields:number,staleFields=0):200|503{
+ return totalFields>0&&(syncedFields===0||syncedFields<=staleFields)?503:200;
 }
 
 type StoredWeather={

@@ -6,7 +6,7 @@ import {
  fetchHungaroMetStations,
  HUNGAROMET_DAILY_DESCRIPTION_URL
 } from "@/lib/weather/hungaromet";
-import {fieldPoint,fetchAllWeatherFields,weatherSyncStatus,planWeatherTimelineChanges} from "@/lib/weather/syncHelpers";
+import {fieldPoint,fetchAllWeatherFields,weatherSyncStatus,planWeatherTimelineChanges,latestClosedMeasurementDay} from "@/lib/weather/syncHelpers";
 import {latestMeasuredDate,nearbyStations} from "@/lib/weather/stationSelection";
 
 const MAX_STATION_DISTANCE_KM=35;
@@ -52,7 +52,7 @@ export async function syncOfficialFieldWeather(){
   if(!mappable.length){
    const status=weatherSyncStatus(totalFields,0,0);
    const warnings=missingLocation?[{reason:"Nincs használható térképi hely",count:missingLocation}]:[];
-   const result={ok:true,status,fields:0,totalFields,stations:0,stationFailures:0,observations:0,timelineInserted:0,skippedFields:totalFields,warnings,source:"HungaroMet official daily automatic-station observations"};
+   const result={ok:true,status,fields:0,totalFields,stations:0,stationFailures:0,staleFields:0,observations:0,timelineInserted:0,skippedFields:totalFields,warnings,source:"HungaroMet official daily automatic-station observations"};
    const{error:finishError}=await supabase.from("weather_sync_runs").update({finished_at:new Date().toISOString(),status,fields_total:totalFields,fields_synced:0,fields_skipped:totalFields,stations_requested:0,stations_failed:0,observations_upserted:0,timeline_inserted:0,error_summary:warnings}).eq("id",runId);
    if(finishError)throw new Error(`Időjárási szinkronnapló frissítési hiba: ${finishError.message}`);
    return result;
@@ -78,11 +78,12 @@ export async function syncOfficialFieldWeather(){
   const stationData=new Map<string,Awaited<ReturnType<typeof fetchHungaroMetDaily>>>();
   const stationErrors:Array<{stationNumber:string;error:string}>=[];
   const attemptedStations=new Set<string>();
-  const todayDate=new Date().toISOString().slice(0,10);
-  const cutoff=new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate()-LOOKBACK_DAYS);
+  const now=new Date();
+  const todayDate=latestClosedMeasurementDay(now);
+  const cutoff=new Date(`${todayDate}T12:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate()-LOOKBACK_DAYS+1);
   const cutoffDate=cutoff.toISOString().slice(0,10);
-  const freshnessCutoff=new Date();
+  const freshnessCutoff=new Date(`${todayDate}T12:00:00Z`);
   freshnessCutoff.setUTCDate(freshnessCutoff.getUTCDate()-FRESHNESS_TOLERANCE_DAYS);
   const freshnessDate=freshnessCutoff.toISOString().slice(0,10);
   async function fetchUnseenStations(stationNumbers:string[]){

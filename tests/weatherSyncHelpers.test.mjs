@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fieldPoint,fetchAllWeatherFields,weatherSyncStatus,weatherCronHttpStatus,planWeatherTimelineChanges} from "../lib/weather/syncHelpers.ts";
+import {fieldPoint,fetchAllWeatherFields,weatherSyncStatus,weatherCronHttpStatus,planWeatherTimelineChanges,latestClosedMeasurementDay} from "../lib/weather/syncHelpers.ts";
 
 test("weather station matching prefers a valid field center",()=>{
  const point=fieldPoint({center_lat:47.5,center_lng:19.2,boundary_geojson:null});
@@ -118,4 +118,16 @@ test("invalid stored precipitation fails before generating an event",()=>{
  assert.throws(()=>planWeatherTimelineChanges([
   {id:"rain",weather_date:"2026-11-18",precipitation_mm:-999,distance_km:7,station_name:"Budapest"}
  ],[],{id:"field",farm_id:"farm"},"73211","official-url"),/Érvénytelen/);
+});
+
+test("daily measurement period must be closed at 06 UTC, including midnight and year rollover",()=>{
+ assert.equal(latestClosedMeasurementDay(new Date("2026-12-10T05:59:59Z")),"2026-12-08");
+ assert.equal(latestClosedMeasurementDay(new Date("2026-12-10T06:00:00Z")),"2026-12-09");
+ assert.equal(latestClosedMeasurementDay(new Date("2027-01-01T04:00:00Z")),"2026-12-30");
+});
+test("stale-only import is not a successful cron run",()=>{
+ assert.equal(weatherCronHttpStatus(7,7,7),503);
+ assert.equal(weatherCronHttpStatus(7,7,6),200);
+ assert.equal(weatherCronHttpStatus(7,0,0),503);
+ assert.equal(weatherCronHttpStatus(0,0,0),200);
 });
