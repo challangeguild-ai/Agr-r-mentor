@@ -23,7 +23,7 @@ data class FarmerOverview(
 object FarmerOverviewCalculator {
  fun calculate(fields:List<FieldSummary>,tasks:List<MobileTask>,today:LocalDate):FarmerOverview {
   val open=tasks.filter{it.status !in setOf("done","cancelled")}
-  val actionable=open.filter{it.status!="submitted"}
+  val actionable=open.filter{it.actionable}
   val overdue=actionable.filter{dueDay(it.dueDate)?.isBefore(today)==true}
   val important=actionable.sortedWith(
    compareBy<MobileTask> { task ->
@@ -35,15 +35,15 @@ object FarmerOverviewCalculator {
     }
    }.thenBy{dueDay(it.dueDate)?:LocalDate.MAX}.thenBy{it.title}
   )
-  val needingAttention=fields.filter{it.condition in setOf("attention","critical")}
+  val needingAttention=fields.filter{it.isActive&&it.condition in setOf("attention","critical")}
    .sortedWith(compareBy<FieldSummary>{if(it.condition=="critical")0 else 1}.thenBy{it.name})
   return FarmerOverview(
    fieldsCount=fields.size,
    activeFieldsCount=fields.count{it.isActive},
-   totalAreaHa=fields.sumOf{it.areaHa.replace(',','.').toDoubleOrNull()?:0.0},
+   totalAreaHa=fields.filter{it.isActive}.sumOf{it.areaHa.replace(',','.').toDoubleOrNull()?:0.0},
    openTasksCount=open.size,
    overdueTasksCount=overdue.size,
-   waitingReviewCount=open.count{it.status=="submitted"},
+   waitingReviewCount=open.count{it.awaitingReview},
    attentionFieldsCount=needingAttention.size,
    criticalFieldsCount=needingAttention.count{it.condition=="critical"},
    attentionFields=needingAttention.take(4),
@@ -52,7 +52,7 @@ object FarmerOverviewCalculator {
  }
 
  private fun dueDay(value:String?):LocalDate? =
-  value?.takeIf{it.isNotBlank()}?.let{runCatching{LocalDate.parse(it.take(10))}.getOrNull()}
+  mobileDueDate(value)
 }
 
 /** Uses existing RLS-aware repositories; no new backend or schema. */

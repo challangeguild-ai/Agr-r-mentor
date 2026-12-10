@@ -216,10 +216,10 @@ class RoleWorkspaceRepository(private val baseUrl:String,private val publishable
   val latestByField=linkedMapOf<String,JSONObject>()
   inspections.forEach{item->latestByField.putIfAbsent(item.optString("field_id"),item)}
   val tasks=farmIds.chunked(50).flatMap{ids->
-   readAll("tasks?select=field_id,farm_id,status,due_date&farm_id=in.(${ids.joinToString(",")})&order=due_date.asc,id.asc",session).objects()
+   readAll("tasks?select=field_id,farm_id,status,review_status,due_date&farm_id=in.(${ids.joinToString(",")})&order=due_date.asc,id.asc",session).objects()
   }
   val today=LocalDate.now(ZoneId.of("Europe/Budapest")).toString()
-  val activeTasks=tasks.filter{dossierTaskOpen(it.optString("status"))}
+  val activeTasks=tasks.filter{mobileTaskActionable(it.optString("status"),it.optional("review_status"))}
   val fieldsByFarm=fields.groupBy{it.optString("farm_id")}
   val tasksByFarm=activeTasks.groupBy{it.optString("farm_id")}
   val tasksByField=activeTasks.groupBy{it.optString("field_id")}
@@ -246,7 +246,7 @@ class RoleWorkspaceRepository(private val baseUrl:String,private val publishable
   }
   AdvisorClientDossier(
    clientId,person.optString("full_name").ifBlank{"Gazdálkodó"},person.optional("phone"),
-   dossierFarms,activeTasks.size,tasks.count{it.optString("status")=="submitted"}
+   dossierFarms,activeTasks.size,tasks.count{mobileTaskPending(it.optString("status"),it.optional("review_status"))}
   )
  }
 

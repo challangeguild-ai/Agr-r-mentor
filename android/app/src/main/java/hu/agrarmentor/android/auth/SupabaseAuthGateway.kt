@@ -30,10 +30,10 @@ sealed interface SignInResult {
  * No local role chooser. Password sign-in -> verified user -> RLS-filtered profile
  * -> required MFA for advisor/admin. A missing factor is a hard stop.
  * Only the short-lived bearer token is sent to PostgREST. The refresh token is
- * rotated by Supabase Auth and persisted separately in Android Keystore storage.
+ * rotated by Supabase Auth and retained in memory for the active session.
  */
 class SupabaseAuthGateway(private val baseUrl:String,private val publishableKey:String,private val webOrigin:String){
- val isConfigured=baseUrl.startsWith("https://")&&publishableKey.isNotBlank()
+ val isConfigured=validMobileBackend(baseUrl,publishableKey)
 
  suspend fun signIn(email:String,password:String):SignInResult = withContext(Dispatchers.IO){
   if(!isConfigured)return@withContext SignInResult.Failed("A Supabase-kapcsolat még nincs beállítva ebben a kiadásban.")
@@ -125,6 +125,7 @@ class SupabaseAuthGateway(private val baseUrl:String,private val publishableKey:
   val endpoint="${baseUrl.trimEnd('/')}/$path"
   val connection=(URL(endpoint).openConnection() as HttpURLConnection).apply{
    requestMethod=method
+   instanceFollowRedirects=false
    connectTimeout=12000
    readTimeout=12000
    setRequestProperty("apikey",publishableKey)
@@ -138,6 +139,16 @@ class SupabaseAuthGateway(private val baseUrl:String,private val publishableKey:
    connection.inputStream.bufferedReader().use{it.readText()}
   }finally{connection.disconnect()}
  }
+}
+
+/** APK runtime must never accept a privileged backend key or redirected auth host. */
+internal fun validMobileBackend(baseUrl:String,key:String):Boolean{
+ val url=runCatching{java.net.URI(baseUrl)}.getOrNull()?:return false
+ if(url.scheme!="https"||url.host!="qkezhvtwirdsvhzjyvfi.supabase.co"||url.port!=-1||url.userInfo!=null||url.query!=null||url.fragment!=null||url.path !in listOf("","/"))return false
+ if(Regex("sb_publishable_[A-Za-z0-9_-]{10,}").matches(key))return true
+ val parts=key.split(".")
+ if(parts.size!=3||parts.any{it.isBlank()})return false
+ return runCatching{val claims=JSONObject(String(java.util.Base64.getUrlDecoder().decode(parts[1]),Charsets.UTF_8));claims.optString("role")=="anon"&&claims.optString("iss").isNotBlank()}.getOrDefault(false)
 }
 
 private class SupabaseHttpException(val status:Int):Exception("Supabase returned $status")

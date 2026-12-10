@@ -89,7 +89,7 @@ internal class FieldWeatherRepository(private val baseUrl:String,private val pub
   val today=LocalDate.now(ZoneId.of("Europe/Budapest"))
   val since=today.minusDays(29)
   val path="field_weather_daily?select=weather_date,precipitation_mm,source_type,provider,station_name,distance_km,fetched_at"+
-   "&field_id=eq.$fieldId&source_type=eq.measured&weather_date=gte.$since&weather_date=lte.$today"+
+   "&field_id=eq.$fieldId&source_type=eq.measured&provider=eq.HungaroMet&weather_date=gte.$since&weather_date=lte.$today"+
    "&order=weather_date.desc,fetched_at.desc,id.desc"
   val observations=collectPostgrestPages(path,pageSize=200){pagePath->
    read(pagePath,session.accessToken)

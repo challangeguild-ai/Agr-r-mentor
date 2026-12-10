@@ -472,12 +472,12 @@ private fun LiveTasksScreen(session:AuthorizedSession,colors:PortalPalette,mode:
  val scoped=tasks.filter{task->when(mode){
   TaskListMode.ALL->true
   TaskListMode.MINE->task.assignedTo==session.userId
-  TaskListMode.DUE->task.status in listOf("open","in_progress")&&(
+  TaskListMode.DUE->task.actionable&&(
    (task.dueDate!=null&&task.dueDate.take(10)<=today)||task.priority in listOf("high","urgent"))
  }}
  val filtered=scoped.filter{task->(task.title.contains(search,true)||task.fieldName.contains(search,true))&&when(filter){
-  "Nyitott"->task.status!="done"&&task.status!="submitted"&&task.status!="cancelled"
-  "Ellenőrzésre vár"->task.status=="submitted"
+  "Nyitott"->task.actionable
+  "Ellenőrzésre vár"->task.awaitingReview
   "Befejezett"->task.status=="done"
   else->true
  }}
@@ -504,7 +504,7 @@ private fun LiveTasksScreen(session:AuthorizedSession,colors:PortalPalette,mode:
   else if(error)LoadError(colors,onRetry={revision++})
   else if(filtered.isEmpty())Text("Ebben a nézetben nincs teendő.",color=MutedText)
   else filtered.take(shown).forEach{task->
-   val critical=task.status!="done"&&(task.priority=="urgent"||task.priority=="high")
+   val critical=task.actionable&&(task.priority=="urgent"||task.priority=="high")
    val border=if(critical)Color(0xFFE2AD32)else colors.border
    Card(colors,border=border,onClick={openedTask=task}){
     Row(verticalAlignment=Alignment.CenterVertically){
@@ -512,16 +512,16 @@ private fun LiveTasksScreen(session:AuthorizedSession,colors:PortalPalette,mode:
       Text(task.title,color=DarkText,fontSize=17.sp,fontWeight=FontWeight.Bold)
       Text(task.fieldName,color=MutedText,fontSize=12.sp)
      }
-     Text(taskStatus(task.status),color=if(critical)Color(0xFF945E12)else colors.accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
+     Text(taskStatus(if(task.awaitingReview)"submitted" else task.status),color=if(critical)Color(0xFF945E12)else colors.accent,fontSize=11.sp,fontWeight=FontWeight.Bold)
     }
     Text("Határidő: ${huDate(task.dueDate)}",color=MutedText,fontSize=12.sp)
     if(!task.description.isNullOrBlank())Text(task.description,color=DarkText,fontSize=13.sp)
-    if(task.taskKind=="general"&&task.fieldId==null&&task.assignedTo==session.userId&&task.status in listOf("open","in_progress")){
+    if(task.taskKind=="general"&&task.fieldId==null&&task.assignedTo==session.userId&&task.actionable){
      OutlinedButton(onClick={selectedCompletion=task;completionNote=""},shape=RoundedCornerShape(10.dp)){
       Text("Elvégzés beküldése ellenőrzésre",color=colors.accent)
      }
     }
-    if(task.fieldId!=null&&task.assignedTo==session.userId&&task.status in listOf("open","in_progress")){
+    if(task.fieldId!=null&&task.assignedTo==session.userId&&task.actionable){
      OutlinedButton(onClick={selectedFieldCompletion=task},shape=RoundedCornerShape(10.dp)){
       Text("GPS + fotó: munka igazolása",color=colors.accent)
      }
@@ -533,7 +533,7 @@ private fun LiveTasksScreen(session:AuthorizedSession,colors:PortalPalette,mode:
  openedTask?.let{task->
   AlertDialog(onDismissRequest={openedTask=null},title={Text(task.title)},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text(task.fieldName,fontWeight=FontWeight.Bold)
-   Text("Állapot: ${taskStatus(task.status)}")
+   Text("Állapot: ${taskStatus(if(task.awaitingReview)"submitted" else task.status)}")
    Text("Határidő: ${huDate(task.dueDate)}")
    task.description?.let{Text(it)}
    Text("A tényleges teljesítést a feladatkártya műveleti gombjával lehet beküldeni.",fontSize=12.sp,color=MutedText)
@@ -754,7 +754,7 @@ private fun LiveFieldDetailScreen(fieldId:String,session:AuthorizedSession,color
    Card(colors){
     Text("Teendők (${field.tasks.size})",color=DarkText,fontSize=17.sp,fontWeight=FontWeight.Bold)
     if(field.tasks.isEmpty())Text("Ehhez a táblához nincs teendő.",color=MutedText)
-    else field.tasks.take(20).forEach{task->PortalRouteTile(task.title,"${taskStatus(task.status)} · ${huDate(task.dueDate)}",colors){onNavigate(if(session.role==PortalRole.ADVISOR)"/admin/tasks" else "/tasks")}}
+    else field.tasks.take(20).forEach{task->PortalRouteTile(task.title,"${taskStatus(if(task.awaitingReview)"submitted" else task.status)} · ${huDate(task.dueDate)}",colors){onNavigate(if(session.role==PortalRole.ADVISOR)"/admin/tasks" else "/tasks")}}
    }
    }
    if(activeTab=="Műveletek"){

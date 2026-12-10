@@ -26,7 +26,7 @@ data class TaskExecutionPlan(
 
 data class GpsTaskPosition(val lat:Double,val lng:Double,val accuracyMeters:Float,val capturedAtMillis:Long){
  fun isFresh(now:Long=System.currentTimeMillis())=
-  accuracyMeters.isFinite()&&accuracyMeters>0&&accuracyMeters<=200&&
+  lat.isFinite()&&lng.isFinite()&&lat in -90.0..90.0&&lng in -180.0..180.0&&accuracyMeters.isFinite()&&accuracyMeters>0&&accuracyMeters<=200&&
    capturedAtMillis>0&&(now-capturedAtMillis) in -120_000L..900_000L
 }
 
@@ -59,12 +59,12 @@ class FieldTaskCompletion(private val baseUrl:String,private val publishableKey:
   require(task.fieldId!=null){"Ehhez a munkához nincs földtábla."}
   requireUuid(task.fieldId)
   require(task.assignedTo==session.userId){"Csak a saját munkádat igazolhatod."}
-  require(task.status in listOf("open","in_progress")){"Ez a munka nem küldhető be."}
+  require(task.actionable){"Ez a munka nem küldhető be."}
   require(input.position.isFresh()){ "Kérj új, legfeljebb 15 perces, 200 méteren belüli pontosságú GPS-mérést." }
   require(input.photoBytes.isNotEmpty()&&input.photoBytes.size<=15*1024*1024){"A fotó legfeljebb 15 MB lehet."}
   require(input.photoName.length in 1..255){"Érvénytelen fényképnév."}
   require(input.notes.length<=3000&&input.weather.length<=1000){"A megjegyzés túl hosszú."}
-  if(plan.isSpraying)require(input.actualDose.isNotBlank()){ "Növényvédelmi munkánál kötelező a tényleges dózis." }
+  if(plan.isSpraying)require(input.actualDose.replace(',','.').trim().toDoubleOrNull()?.let{it.isFinite()&&it>0}==true){ "Növényvédelmi munkánál kötelező a tényleges dózis." }
   val dose=decimal(input.actualDose);val area=decimal(input.actualArea);val quantity=decimal(input.actualQuantity)
   val hours=decimal(input.finishedHours);val hectares=decimal(input.workedHectares)
 
@@ -109,23 +109,21 @@ class FieldTaskCompletion(private val baseUrl:String,private val publishableKey:
    .put("p_weather",input.weather.trim().takeIf{it.isNotBlank()}?:JSONObject.NULL)
    .put("p_notes",input.notes.trim().takeIf{it.isNotBlank()}?:JSONObject.NULL)
    .put("p_finished_hours",hours?:JSONObject.NULL).put("p_worked_hectares",hectares?:JSONObject.NULL)
+  // A void RPC can succeed without changing an already completed task.
+  // Confirm the persisted state AND the exact uploaded photo.
+  var submitError:Exception?=null
   try{
    request("POST","rest/v1/rpc/submit_verified_task_execution",session,rpc.toString().toByteArray())
-   pending=null
-   true
-  }catch(e:Exception){
-   // PostgREST errors are transactional, but a broken connection could mean
-   // the write succeeded. Keep the uploaded proof and verify persistence.
-   val stored=runCatching{
-    JSONArray(request("GET","rest/v1/task_execution_reports?select=proof&task_id=eq.${task.id}&limit=1",session))
-     .optJSONObject(0)?.optString("proof")
-   }.getOrNull()
-   if(stored!=null&&stored.startsWith("TASKPROOF:")&&
-    runCatching{JSONObject(stored.removePrefix("TASKPROOF:")).optString("photoPath")==upload.path}.getOrDefault(false)){
-    pending=null
-    true
-   }else throw e
-  }
+  }catch(e:kotlinx.coroutines.CancellationException){throw e}
+  catch(e:Exception){submitError=e}
+  val confirmed=runCatching{
+   val state=JSONArray(request("GET","rest/v1/tasks?select=status&id=eq.${task.id}&limit=1",session)).optJSONObject(0)?.optString("status")
+   val proof=JSONArray(request("GET","rest/v1/task_execution_reports?select=proof&task_id=eq.${task.id}&limit=1",session)).optJSONObject(0)?.optString("proof")
+   val path=proof?.takeIf{it.startsWith("TASKPROOF:")}?.let{JSONObject(it.removePrefix("TASKPROOF:")).optString("photoPath")}
+   confirmedMobileProof(state,path,upload.path)
+  }.getOrDefault(false)
+  if(confirmed){pending=null;true}
+  else throw submitError?:IllegalStateException("A teljesítés mentése nem igazolható. Ellenőrizd a feladatlistát; a fotót megőriztük.")
  }
 
  private fun requireUuid(value:String){require(validMapFieldId(value)){"Érvénytelen azonosító."}}
@@ -141,7 +139,7 @@ class FieldTaskCompletion(private val baseUrl:String,private val publishableKey:
 
  private fun request(method:String,path:String,session:AuthorizedSession,body:ByteArray?=null,contentType:String="application/json"):String{
   val connection=(URL("${baseUrl.trimEnd('/')}/$path").openConnection() as HttpURLConnection).apply{
-   requestMethod=method;connectTimeout=15_000;readTimeout=25_000
+   requestMethod=method;connectTimeout=15_000;readTimeout=25_000;instanceFollowRedirects=false
    setRequestProperty("apikey",publishableKey)
    setRequestProperty("Authorization","Bearer ${session.accessToken}")
    if(body!=null){setRequestProperty("Content-Type",contentType);doOutput=true}

@@ -36,7 +36,7 @@ class FieldRepository(private val baseUrl:String,private val publishableKey:Stri
   if(fieldIds.isEmpty())return@withContext emptyList()
   // All RLS-visible farm tasks count toward the field's warning state.
   val tasks=fieldIds.chunked(50).flatMap{ids->
-   fetchAll("tasks?select=field_id,status,priority&field_id=in.(${ids.joinToString(",")})&order=field_id.asc,id.asc",session.accessToken)
+   fetchAll("tasks?select=field_id,status,review_status,priority&field_id=in.(${ids.joinToString(",")})&order=field_id.asc,id.asc",session.accessToken)
   }
   val inspections=fieldIds.chunked(50).flatMap{ids->
    fetchAll("inspections?select=field_id,condition,inspected_at&field_id=in.(${ids.joinToString(",")})&order=field_id.asc,inspected_at.desc,id.asc",session.accessToken)
@@ -48,7 +48,7 @@ class FieldRepository(private val baseUrl:String,private val publishableKey:Stri
    if(task.optString("status") in listOf("done","cancelled"))continue
    val id=task.optString("field_id")
    openTasks[id]=(openTasks[id]?:0)+1
-   if(task.optString("priority") in listOf("high","urgent"))highPriority.add(id)
+   if(mobileTaskActionable(task.optString("status"),task.optString("review_status"))&&task.optString("priority") in listOf("high","urgent"))highPriority.add(id)
   }
   val condition=mutableMapOf<String,String>()
   for(row in inspections){

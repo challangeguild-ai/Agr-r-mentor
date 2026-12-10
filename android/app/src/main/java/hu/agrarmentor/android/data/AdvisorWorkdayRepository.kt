@@ -40,7 +40,7 @@ internal fun workdayUnscheduledTasks(items:List<AdvisorWorkdayItem>)=items.filte
 internal fun workdayHungarianDay(value:String?):String?{
  if(value.isNullOrBlank())return null
  return runCatching{OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Europe/Budapest")).toLocalDate().toString()}
-  .getOrNull()?:value.take(10).takeIf{it.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))}
+  .getOrNull()?:mobileDueDate(value)?.toString()
 }
 
 internal fun decodePlannedAdvisorVisit(description:String?):PlannedAdvisorVisit?{
@@ -62,8 +62,8 @@ class AdvisorWorkdayRepository(private val baseUrl:String,private val publishabl
   require(session.userId.matches(Regex("[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}"))){"Érvénytelen felhasználóazonosító."}
   val farms=readAll("farms?select=id,name&order=id.asc",session).associateBy{it.getString("id")}
   val fields=readAll("fields?select=id,name,farm_id&order=id.asc",session).associateBy{it.getString("id")}
-  val tasks=readAll("tasks?select=id,title,field_id,farm_id,status,due_date,priority&status=neq.done&order=id.asc",session)
-  val inspections=readAll("inspections?select=field_id,condition,next_check_at,issue_status,recommendation&issue_status=neq.resolved&order=id.asc",session)
+  val tasks=readAll("tasks?select=id,title,field_id,farm_id,status,review_status,due_date,priority&status=not.in.(done,cancelled)&order=id.asc",session)
+  val inspections=readAll("inspections?select=field_id,condition,next_check_at,issue_status,recommendation,inspected_at&order=inspected_at.desc,id.desc",session)
   val visits=readAll("timeline_events?select=description,field_id,farm_id&event_type=eq.advisor_visit_plan&created_by=eq.${session.userId}&order=id.asc",session)
   val reports=readAll("farmer_reports?select=id&status=neq.closed&order=id.asc",session)
   fun subtitle(fieldId:String?,farmId:String?):String{
@@ -72,12 +72,13 @@ class AdvisorWorkdayRepository(private val baseUrl:String,private val publishabl
    return listOfNotNull(farm?.optString("name")?.takeIf{it.isNotBlank()},field?.optString("name")?.takeIf{it.isNotBlank()})
     .joinToString(" · ").ifBlank{"Gazdaság"}
   }
-  val taskItems=tasks.filter{it.optString("status")!="cancelled"}.map{item->
+  val taskItems=tasks.filter{mobileTaskActionable(it.optString("status"),it.optional("review_status"))}.map{item->
    AdvisorWorkdayItem(WorkdayKind.TASK,item.optString("title","Feladat"),
     subtitle(item.optional("field_id"),item.optional("farm_id")),workdayHungarianDay(item.optional("due_date")),
     item.optional("field_id"),item.optString("priority","normal"))
   }
-  val checkItems=inspections.mapNotNull{item->
+  val latestInspections=inspections.filter{it.optional("field_id")!=null}.distinctBy{it.optString("field_id")}
+  val checkItems=latestInspections.filter{it.optString("issue_status")!="resolved"}.mapNotNull{item->
    val day=workdayHungarianDay(item.optional("next_check_at"))?:return@mapNotNull null
    val fieldId=item.optional("field_id")
    AdvisorWorkdayItem(WorkdayKind.CHECK,
@@ -90,7 +91,7 @@ class AdvisorWorkdayRepository(private val baseUrl:String,private val publishabl
     subtitle(item.optional("field_id"),item.optional("farm_id")),visit.day,item.optional("field_id"),scheduledTime=visit.time)
   }
   AdvisorWorkdaySnapshot(taskItems+checkItems+visitItems,reports.size,
-   inspections.filter{it.optString("condition")=="critical"}.map{it.optString("field_id")}.filter{it.isNotBlank()}.distinct().size)
+   latestInspections.filter{it.optString("issue_status")!="resolved"&&it.optString("condition")=="critical"}.map{it.optString("field_id")}.filter{it.isNotBlank()}.distinct().size)
  }
 
  private fun readAll(path:String,session:AuthorizedSession):List<JSONObject> =

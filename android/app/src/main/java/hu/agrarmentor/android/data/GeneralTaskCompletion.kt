@@ -17,7 +17,7 @@ class GeneralTaskCompletion(private val baseUrl:String,private val publishableKe
  suspend fun submit(session:AuthorizedSession,task:MobileTask,notes:String):Boolean = withContext(Dispatchers.IO){
   require(task.taskKind=="general"&&task.fieldId==null){"A földtáblás munkához GPS-igazolás szükséges."}
   require(task.assignedTo==session.userId){"Csak a saját feladatod jelentheted készre."}
-  require(task.status in listOf("open","in_progress")){"Ez a feladat nem küldhető be."}
+  require(task.actionable){"Ez a feladat nem küldhető be."}
   val trimmed=notes.trim()
   require(trimmed.length in 3..1500){"A megjegyzés 3–1500 karakter lehet."}
   require(validMapFieldId(task.id))

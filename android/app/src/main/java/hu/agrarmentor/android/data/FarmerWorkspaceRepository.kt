@@ -18,8 +18,12 @@ data class MobileTask(
  val description:String?,
  val taskKind:String="general",
  val fieldId:String?=null,
- val assignedTo:String?=null
-)
+ val assignedTo:String?=null,
+ val reviewStatus:String?=null
+){
+ val awaitingReview:Boolean get()=mobileTaskPending(status,reviewStatus)
+ val actionable:Boolean get()=mobileTaskActionable(status,reviewStatus)
+}
 
 data class MobileOperation(
  val id:String,
@@ -57,7 +61,7 @@ class FarmerWorkspaceRepository(private val baseUrl:String,private val publishab
  suspend fun tasks(session:AuthorizedSession):List<MobileTask> = withContext(Dispatchers.IO){
   // RLS permits the farm owner to see their farm's tasks, including those
   // assigned to colleagues. The previous assigned_to filter hid these tasks.
-  val rows=fetchAll("tasks?select=id,title,field_id,due_date,priority,status,description,task_kind,assigned_to&order=updated_at.desc,id.desc",session.accessToken)
+  val rows=fetchAll("tasks?select=id,title,field_id,due_date,priority,status,description,task_kind,assigned_to,review_status&order=updated_at.desc,id.desc",session.accessToken)
   val fieldNames=fieldNames(session.accessToken)
   rows.map{row->task(row,fieldNames)}
  }
@@ -91,7 +95,7 @@ class FarmerWorkspaceRepository(private val baseUrl:String,private val publishab
   val farm=fetch("farms?select=id,name,settlement&id=eq.$farmId&limit=1",session.accessToken).optJSONObject(0)
   val latest=fetch("inspections?select=condition,inspected_at,recommendation&field_id=eq.$fieldId&order=inspected_at.desc,id.desc&limit=1",session.accessToken).optJSONObject(0)
   val names=mapOf(fieldId to field.optString("name","Földtábla"))
-  val tasks=fetchAll("tasks?select=id,title,field_id,due_date,priority,status,description,task_kind,assigned_to&field_id=eq.$fieldId&order=created_at.desc,id.desc",session.accessToken)
+  val tasks=fetchAll("tasks?select=id,title,field_id,due_date,priority,status,description,task_kind,assigned_to,review_status&field_id=eq.$fieldId&order=created_at.desc,id.desc",session.accessToken)
    .map{row->task(row,names)}
   val operations=fetchAll("field_operations?select=id,field_id,operation_date,operation_type,product_name,subtype,dose,dose_unit,quantity,quantity_unit,approval_status&field_id=eq.$fieldId&order=operation_date.desc,id.desc",session.accessToken)
    .map{row->operation(row,names)}
@@ -126,7 +130,8 @@ class FarmerWorkspaceRepository(private val baseUrl:String,private val publishab
   description=row.optNullable("description"),
   taskKind=row.optString("task_kind","general"),
   fieldId=row.optNullable("field_id"),
-  assignedTo=row.optNullable("assigned_to")
+  assignedTo=row.optNullable("assigned_to"),
+  reviewStatus=row.optNullable("review_status")
  )
 
  private fun operation(row:JSONObject,names:Map<String,String>):MobileOperation{

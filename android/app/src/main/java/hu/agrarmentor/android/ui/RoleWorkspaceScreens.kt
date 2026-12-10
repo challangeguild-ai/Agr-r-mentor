@@ -85,7 +85,7 @@ internal fun AdvisorWorkspaceScreen(route:String,session:AuthorizedSession,color
 @Composable
 private fun AdvisorDashboard(data:AdvisorWorkspace,colors:PortalPalette,onNavigate:(String)->Unit){
  val pending=data.tasks.count{it.status=="submitted"}
- val open=data.tasks.count{it.status!="done"&&it.status!="cancelled"}
+ val open=data.tasks.count{it.status in setOf("open","in_progress")&&it.reportReviewStatus!="pending"}
  PortalHero("Mai szakmai áttekintés","Ügyfelek, feladatok és nyitott jelzések",colors,onClick={onNavigate("/admin/daily-work")})
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
   Box(Modifier.weight(1f)){PortalMetric("Ügyfelek",data.clients.size.toString(),colors){onNavigate("/admin/clients")}}
@@ -387,7 +387,7 @@ private fun AdvisorTasks(data:AdvisorWorkspace,colors:PortalPalette,session:Auth
  if(selectedTaskId!=null&&data.tasks.none{it.id==selectedTaskId})Text("A kiválasztott feladat már nem érhető el. A teljes listában kereshetsz.",color=Critical,fontSize=12.sp)
  if(tasks.isEmpty())Text(if(onlyPlantProtection)"Még nincs kiadott növényvédelmi ajánlás. Az Új ajánlás kiadása gombbal elindíthatod a webes űrlapot." else "Ebben a nézetben nincs feladat.",color=SoftInk)
  tasks.take(shown).forEach{task->
-  val attention=task.priority in listOf("high","urgent")&&task.status!="done"
+  val attention=task.priority in listOf("high","urgent")&&task.status in setOf("open","in_progress")&&task.reportReviewStatus!="pending"
   Card(colors,border=if(attention)Attention else colors.border){
    Text(task.title,color=Ink,fontSize=16.sp,fontWeight=FontWeight.Bold)
    Text(task.fieldName,color=SoftInk,fontSize=12.sp)
