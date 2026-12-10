@@ -1,0 +1,2 @@
+"use client";
+export default function SystemAdminError({reset}:{error:Error&{digest?:string};reset:()=>void}){return <main className="admin-shell"><section className="panel" role="alert"><h1>A rendszeradatok nem ellenőrizhetők</h1><p>A sikertelen lekérdezés nem jelenti azt, hogy nincs probléma. Próbáld újra a betöltést.</p><button className="btn btn-primary" type="button" onClick={reset}>Újrapróbálás</button></section></main>}

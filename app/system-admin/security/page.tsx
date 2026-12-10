@@ -1,4 +1,5 @@
-import {createAdminClient} from "@/lib/supabase/admin";
+import {requirePortalReads,isOpenPortalTask,readPortalPages} from "@/lib/farmerReadModel";
+import {createSystemAdminDataClient} from "@/lib/supabase/systemAdminData";
 import {BlockHelpButton} from "@/components/GuidedTour";
 import styles from "./security.module.css";
 
@@ -15,13 +16,15 @@ function severityLabel(value: string | null | undefined) {
 }
 
 export default async function SecurityPage() {
-  const supabase = createAdminClient();
-  const {data: events} = await supabase.from("security_events")
+  const supabase = await createSystemAdminDataClient();
+  const {data: events,error:eventsError} = await supabase.from("security_events")
     .select("id,created_at,actor_user_id,event_type,severity,risk_score,ip_address,country_code,region,city,user_agent,request_path,method,subject_type,subject_id,detail")
-    .order("created_at", {ascending: false}).limit(250);
+    .order("created_at", {ascending: false}).order("id").limit(250);
+  requirePortalReads({error:eventsError});
   const rows = events ?? [];
-  const high = rows.filter((event) => Number(event.risk_score) >= 70).length;
-  const critical = rows.filter((event) => event.severity === "critical").length;
+  const [totalRead,highRead,criticalRead]=await Promise.all([supabase.from("security_events").select("id",{count:"exact",head:true}),supabase.from("security_events").select("id",{count:"exact",head:true}).gte("risk_score",70),supabase.from("security_events").select("id",{count:"exact",head:true}).eq("severity","critical")]);
+  requirePortalReads(totalRead,highRead,criticalRead);
+  const high=highRead.count??0,critical=criticalRead.count??0;
 
   return (
     <main className="admin-shell">
@@ -38,18 +41,18 @@ export default async function SecurityPage() {
           <h2 id="security-summary-heading">Biztonsági helyzetkép</h2>
           <BlockHelpButton label="A biztonsági összesítő magyarázata" content={{
             title: "Biztonsági események összesítése",
-            body: "Az összesítő a betöltött biztonsági események számát, a 70 vagy magasabb kockázati pontszámú tételeket és a kritikus súlyosságú eseményeket külön emeli ki. Ez gyors incidens-triázsra szolgál.",
+            body: "Az összesítő az összes biztonsági esemény számát, a 70 vagy magasabb kockázati pontszámú tételeket és a kritikus súlyosságú eseményeket külön emeli ki. Ez gyors incidens-triázsra szolgál.",
             important: "A kockázati pontszám és a súlyosság vizsgálati prioritást jelez, nem automatikus bizonyítékot támadásra vagy jogosulatlan hozzáférésre.",
           }}/>
         </header>
-        <div><span>Betöltött események</span><strong>{rows.length}</strong></div>
+        <div><span>Összes esemény</span><strong>{totalRead.count??0}</strong></div>
         <div><span>Magas kockázat</span><strong>{high}</strong></div>
         <div><span>Kritikus</span><strong>{critical}</strong></div>
       </section>
 
       <section className="panel" data-help-block="system-security-events">
         <div className="panel-heading">
-          <div><span className="eyebrow">INCIDENSVIZSGÁLAT</span><h2>Eseménynapló</h2></div>
+          <div><span className="eyebrow">INCIDENSVIZSGÁLAT</span><h2>Eseménynapló · utolsó {rows.length} tétel</h2></div>
           <BlockHelpButton label="A biztonsági eseménynapló magyarázata" content={{
             title: "Biztonsági eseménynapló",
             body: "A lista eseményenként megmutatja a típust, időpontot, érintett útvonalat és HTTP műveletet, súlyosságot, kockázati pontszámot, IP-címet, közelítő helyet, felhasználót és érintett rendszerobjektumot. Ezekből lehet egy incidens körülményeit visszakövetni.",
@@ -66,7 +69,7 @@ export default async function SecurityPage() {
               <div className={styles.eventHeading}>
                 <div className={styles.eventTitle}>
                   <strong>{EVENT_LABELS[event.event_type] ?? event.event_type}</strong>
-                  <small>{new Date(event.created_at).toLocaleString("hu-HU")} · {event.request_path || "—"} · {event.method || "—"}</small>
+                  <small>{new Date(event.created_at).toLocaleString("hu-HU",{timeZone:"Europe/Budapest"})} · {event.request_path || "—"} · {event.method || "—"}</small>
                 </div>
                 <span className="user-pill">{severityLabel(event.severity)} · {event.risk_score}/100</span>
               </div>

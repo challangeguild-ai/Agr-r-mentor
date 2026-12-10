@@ -1,4 +1,5 @@
-import {createAdminClient} from "@/lib/supabase/admin";
+import {requirePortalReads,isOpenPortalTask,readPortalPages} from "@/lib/farmerReadModel";
+import {createSystemAdminDataClient} from "@/lib/supabase/systemAdminData";
 import {BlockHelpButton} from "@/components/GuidedTour";
 import {inviteAdvisor} from "../actions";
 import styles from "./users.module.css";
@@ -6,10 +7,10 @@ import styles from "./users.module.css";
 type Props={searchParams:Promise<{invite?:string;email?:string}>};
 
 export default async function UsersPage({searchParams}:Props){
- const supabase=createAdminClient();
- const{data:profiles}=await supabase.from("profiles").select("id,full_name,role,system_role,phone,created_at").order("created_at",{ascending:false});
+ const supabase=await createSystemAdminDataClient();
+ const profiles=await readPortalPages((from,to)=>supabase.from("profiles").select("id,full_name,role,system_role,phone,created_at").order("created_at",{ascending:false}).order("id").range(from,to));
  const params=await searchParams;
- const sent=params.invite==="sent"&&params.email;
+ const sent=params.invite==="sent";
  const users=profiles??[];
  const farmers=users.filter(user=>user.role==="farmer").length;
  const advisors=users.filter(user=>user.role==="advisor").length;
@@ -27,10 +28,10 @@ export default async function UsersPage({searchParams}:Props){
 
   <section className={`panel ${styles.section}`} data-help-block="system-user-invite">
    <div className={`panel-heading ${styles.sectionHeading}`}><div><span className="eyebrow">FIÓK LÉTREHOZÁSA</span><h2>Szaktanácsadó meghívása</h2><p>A meghívás csak friss kétfaktoros hitelesítéssel és rendszeradminisztrátori jogosultsággal hajtható végre.</p></div><BlockHelpButton label="A szaktanácsadó-meghívás magyarázata" content={{title:"Szaktanácsadó meghívása",body:"Ebben a blokkban új szaktanácsadói felhasználót hívhatsz meg név és e-mail cím megadásával. A meghívás rendszeradminisztrátori művelet, és nem azonos gazdálkodó vagy gazdaság létrehozásával.",important:"A meghívás csak megfelelő rendszeradmin jogosultsággal és friss kétfaktoros hitelesítéssel hajtható végre. Rendszeradmin jogot ezen az űrlapon nem osztunk ki."}}/></div>
-   {sent?<div className={`notice ${styles.success}`} role="status"><strong>Meghívó elküldve:</strong> {params.email}</div>:null}
+   {sent?<div className={`notice ${styles.success}`} role="status"><strong>A meghívó szolgáltatás sikeres küldést igazolt vissza.</strong></div>:null}
    <form action={inviteAdvisor} className={styles.inviteForm}>
-    <label htmlFor="advisor-name">Név<input id="advisor-name" name="full_name" autoComplete="name" placeholder="Szaktanácsadó neve" /></label>
-    <label htmlFor="advisor-email">E-mail<input id="advisor-email" name="email" type="email" autoComplete="email" required placeholder="nev@pelda.hu" /></label>
+    <label htmlFor="advisor-name">Név<input id="advisor-name" name="full_name" autoComplete="name" maxLength={150} placeholder="Szaktanácsadó neve" /></label>
+    <label htmlFor="advisor-email">E-mail<input id="advisor-email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="nev@pelda.hu" /></label>
     <button className="btn btn-primary" type="submit">Szaktanácsadó meghívása →</button>
    </form>
   </section>

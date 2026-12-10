@@ -18,7 +18,8 @@ test("admin support displays Hungarian status labels but preserves server-side s
     open: "Nyitott", in_progress: "Folyamatban", submitted: "Ellenőrzésre vár", done: "Lezárt",
   })) {
     assert.ok(page.includes(`${status}: "${label}"`), `Hiányzó magyar státusz: ${status}`);
-    assert.ok(page.includes(`<option value="${status}">${label}</option>`), `Hiányzó belső érték: ${status}`);
+    if(status==="open"||status==="in_progress")assert.ok(page.includes(`<option value="${status}">${label}</option>`));
+    else assert.ok(!page.includes(`<option value="${status}">`), "A szakmai jóváhagyás nem kerülhető meg.");
   }
   assert.match(page, /statusLabel\(task\.status\)/);
   assert.doesNotMatch(page, /<span className="user-pill">\{task\.status\}<\/span>/);

@@ -6,8 +6,9 @@ export async function createSystemAdminDataClient(){
  const userClient=await createUserClient();
  const{data:{user}}=await userClient.auth.getUser();
  if(!user)throw new Error("Nincs bejelentkezve.");
- const{data:profile}=await userClient.from("profiles").select("role,system_role").eq("id",user.id).maybeSingle();
- if(profile?.role!=="advisor"||profile?.system_role!=="admin")throw new Error("Nincs rendszeradminisztrátori jogosultság.");
- if(process.env.SUPABASE_SERVICE_ROLE_KEY)return createAdminClient();
- return userClient;
+ const{data:aal,error:aalError}=await userClient.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aalError||aal?.currentLevel!=="aal2")throw new Error("Kétfaktoros hitelesítés szükséges.");
+ const{data:profile,error:profileError}=await userClient.from("profiles").select("role,system_role").eq("id",user.id).maybeSingle();
+ if(profileError||profile?.role!=="advisor"||profile?.system_role!=="admin")throw new Error("Nincs rendszeradminisztrátori jogosultság.");
+ return createAdminClient();
 }

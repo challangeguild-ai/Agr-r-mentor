@@ -1,5 +1,6 @@
+import {requirePortalReads,isOpenPortalTask,readPortalPages} from "@/lib/farmerReadModel";
 import Link from "next/link";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {createSystemAdminDataClient} from "@/lib/supabase/systemAdminData";
 import {syncWeatherNow} from "./actions";
 import styles from "./weather.module.css";
 
@@ -14,13 +15,14 @@ function issueText(value:unknown){
 
 export default async function SystemAdminWeatherPage({searchParams}:{searchParams:Promise<{sync?:string}>}){
  const{sync}=await searchParams;
- const supabase=createAdminClient();
- const[{data:runs,error:runsError},{data:weather,error:weatherError},{count:weatherCount},{count:fieldsCount}]=await Promise.all([
+ const supabase=await createSystemAdminDataClient();
+ const[{data:runs,error:runsError},{data:weather,error:weatherError},{count:weatherCount,error:weatherCountError},{count:fieldsCount,error:fieldsCountError}]=await Promise.all([
   supabase.from("weather_sync_runs").select("id,started_at,finished_at,status,fields_total,fields_synced,fields_skipped,stations_requested,stations_failed,observations_upserted,timeline_inserted,error_summary").order("started_at",{ascending:false}).limit(8),
   supabase.from("field_weather_daily").select("field_id,weather_date,fetched_at,provider,station_name,distance_km").eq("source_type","measured").eq("provider","HungaroMet").order("weather_date",{ascending:false}).limit(1),
   supabase.from("field_weather_daily").select("id",{count:"exact",head:true}).eq("source_type","measured").eq("provider","HungaroMet"),
   supabase.from("fields").select("id",{count:"exact",head:true})
  ]);
+ requirePortalReads({error:runsError},{error:weatherError},{error:weatherCountError},{error:fieldsCountError});
  const latest=(weather??[])[0];
  const cronConfigured=Boolean(process.env.CRON_SECRET);
  const lastRun=(runs??[])[0]??null;

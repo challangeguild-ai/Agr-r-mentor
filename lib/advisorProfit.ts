@@ -44,6 +44,12 @@ export async function readAdvisorFinance(userId:string,requestedFarm?:string):Pr
   const items=entries.get(s.id)??[],harvested=Number(s.harvested_tonnes),area=Number(s.area_ha_snapshot);
   return{id:s.id,fieldName:names.get(s.field_id)??"Földtábla",cropName:s.crop_name,year:s.season_year,harvestedTonnes:harvested,areaHa:area,entries:items,totals:calculateProfit({harvestedTonnes:harvested,expectedPriceHufPerTonne:Number(s.expected_price_huf_per_tonne),areaHa:area,entries:items})};
  })}));
+ const latestGrants=await fetchAllPages((from,to)=>db.from("farm_advisor_finance_grants").select("farm_id,owner_id").eq("advisor_id",userId).is("revoked_at",null).order("farm_id").range(from,to),"A pénzügyi jogosultság újbóli ellenőrzése sikertelen");
+ const latestOwners=new Map(latestGrants.map(g=>[g.farm_id,g.owner_id]));
+ const currentFarms=(await Promise.all(chunkIds(farms.map(f=>f.id)).map(ids=>fetchAllPages((from,to)=>db.from("farms").select("id,owner_id").in("id",ids).order("id").range(from,to),"A tulajdonos ellenőrzése sikertelen")))).flat();
+ const currentOwners=new Map(currentFarms.map(f=>[f.id,f.owner_id]));
+ const currentProfile=await db.from("profiles").select("role,system_role").eq("id",userId).maybeSingle();
+ if(currentProfile.error||currentProfile.data?.role!=="advisor"||(currentProfile.data.system_role??"user")!=="user"||farms.some(f=>latestOwners.get(f.id)!==f.owner_id||currentOwners.get(f.id)!==f.owner_id))throw new FinanceDenied("A hozzáférés időközben megváltozott.");
  const{error:auditError}=await db.from("admin_audit_events").insert({actor_user_id:userId,action:"advisor_finance_view",target_type:"farm_finance",target_id:requestedFarm??"authorized_portfolio",reason:"Engedélyezett szaktanácsadói pénzügyi betekintés",metadata:{farm_ids:result.map(f=>f.id),season_count:seasons.length}});
  if(auditError)throw new Error("A betekintést nem sikerült naplózni; a rendszer nem adhatja ki az adatokat.");
  return result;

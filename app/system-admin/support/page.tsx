@@ -1,5 +1,7 @@
+import {requirePortalReads,isOpenPortalTask,readPortalPages} from "@/lib/farmerReadModel";
+import {canAdminRepairTask} from "@/lib/systemAdminSafety";
 import Link from "next/link";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {createSystemAdminDataClient} from "@/lib/supabase/systemAdminData";
 import {BlockHelpButton} from "@/components/GuidedTour";
 import {adminUpdateTaskStatus} from "../actions";
 import styles from "./support.module.css";
@@ -17,18 +19,22 @@ function statusLabel(status: string | null | undefined) {
 }
 
 export default async function SupportPage() {
-  const supabase = createAdminClient();
-  const [{data: tasks}, {data: farms}, {data: fields}, {data: profiles}] = await Promise.all([
-    supabase.from("tasks").select("id,title,status,priority,due_date,farm_id,field_id,assigned_to,created_at").order("created_at", {ascending: false}).limit(120),
+  const supabase = await createSystemAdminDataClient();
+  const [taskRead,farmRead,fieldRead,profileRead] = await Promise.all([
+    supabase.from("tasks").select("id,title,status,priority,due_date,farm_id,field_id,assigned_to,created_at,updated_at,review_status,linked_operation_id,completed_at,reviewed_at").order("created_at", {ascending: false}).limit(120),
     supabase.from("farms").select("id,name,owner_id"),
     supabase.from("fields").select("id,name,farm_id"),
     supabase.from("profiles").select("id,full_name,role,system_role"),
   ]);
 
+  requirePortalReads(taskRead,farmRead,fieldRead,profileRead);
+  const tasks=taskRead.data,farms=farmRead.data,fields=fieldRead.data,profiles=profileRead.data;
+  const capability=await supabase.rpc("system_admin_task_repair_version");
+  const repairReady=!capability.error&&capability.data===1;
   const farmMap = new Map((farms ?? []).map((farm) => [farm.id, farm]));
   const fieldMap = new Map((fields ?? []).map((field) => [field.id, field]));
   const personMap = new Map((profiles ?? []).map((person) => [person.id, person.full_name || person.role]));
-  const open = (tasks ?? []).filter((task) => task.status !== "done").length;
+  const open = (tasks ?? []).filter((task) => isOpenPortalTask(task.status)).length;
   const unassigned = (tasks ?? []).filter((task) => !task.assigned_to).length;
 
   return (
@@ -81,7 +87,7 @@ export default async function SupportPage() {
           />
         </div>
         <div className="notice" style={{marginBottom: 16}}>
-          <strong>Admin támogatási mód.</strong> Ez nem szaktanácsadói munkatér: csak konkrét támogatási vagy hibajavítási okkal avatkozz be.
+          <strong>Admin támogatási mód.</strong> Csak nyitott és folyamatban lévő, még be nem küldött feladat állapota korrigálható. {repairReady?"A naplózott javítás elérhető.":"A naplózott javítás adatbázis-védelme még nem aktív; a felület csak olvasási módban működik."}
         </div>
 
         <div className={styles.taskList}>
@@ -99,23 +105,23 @@ export default async function SupportPage() {
                   <span className="user-pill">{statusLabel(task.status)}</span>
                 </div>
 
-                <form action={adminUpdateTaskStatus} className={styles.repairForm}>
+                {repairReady&&canAdminRepairTask(task)?<form action={adminUpdateTaskStatus} className={styles.repairForm}>
                   <input type="hidden" name="task_id" value={task.id} />
+                  <input type="hidden" name="expected_status" value={task.status}/>
+                  <input type="hidden" name="expected_updated_at" value={task.updated_at}/>
                   <label>
                     Javított állapot
                     <select name="status" defaultValue={task.status}>
                       <option value="open">Nyitott</option>
                       <option value="in_progress">Folyamatban</option>
-                      <option value="submitted">Ellenőrzésre vár</option>
-                      <option value="done">Lezárt</option>
                     </select>
                   </label>
                   <label>
                     Admin indoklás
-                    <input name="reason" placeholder="Miért szükséges a javítás?" minLength={8} required />
+                    <input name="reason" placeholder="Miért szükséges a javítás?" minLength={8} required maxLength={400} />
                   </label>
                   <button className="btn btn-primary" type="submit">Állapot javítása</button>
-                </form>
+                </form>:<p className="notice">Állapotjavítás nem elérhető ennél a feladatnál. Szakmai teljesítéshez a rendes jóváhagyási folyamat szükséges.</p>}
               </article>
             );
           })}

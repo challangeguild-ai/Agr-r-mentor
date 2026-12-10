@@ -16,20 +16,21 @@ export async function inviteAdvisor(formData:FormData){
  const{userClient}=await requireSystemAdmin();
  const email=String(formData.get("email")||"").trim().toLowerCase();
  const fullName=String(formData.get("full_name")||"").trim();
- if(!email||!email.includes("@"))throw new Error("Érvényes e-mail cím szükséges.");
+ if(email.length>254||fullName.length>150||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Érvényes e-mail cím szükséges.");
  const{data,error}=await userClient.functions.invoke("invite-advisor",{body:{email,full_name:fullName||email}});
  if(error)throw new Error(`A szaktanácsadói meghívás sikertelen: ${await extractFunctionError(error)}`);
  if(!data?.invited||data?.role!=="advisor")throw new Error(data?.error||"A meghívó szolgáltatás nem igazolta vissza a sikeres szaktanácsadói meghívást.");
- revalidatePath("/system-admin/users");
- redirect(`/system-admin/users?invite=sent&email=${encodeURIComponent(email)}`);
+ try{revalidatePath("/system-admin/users");}catch(error){console.error("Meghívás utáni frissítés sikertelen",error)}
+ redirect("/system-admin/users?invite=sent");
 }
 
 export async function adminUpdateTaskStatus(formData:FormData){
- const{admin,user}=await requireSystemAdmin();const id=String(formData.get("task_id")||"");const status=String(formData.get("status")||"");const reason=String(formData.get("reason")||"").trim();if(!id||!['open','in_progress','submitted','done'].includes(status))throw new Error("Érvénytelen feladat vagy állapot.");if(reason.length<8)throw new Error("Az admin beavatkozáshoz legalább 8 karakteres indoklás szükséges.");
- const{data:before,error:readError}=await admin.from("tasks").select("id,title,status,farm_id,field_id,assigned_to,due_date").eq("id",id).maybeSingle();if(readError||!before)throw new Error("A feladat nem található.");
- const{data:after,error}=await admin.from("tasks").update({status}).eq("id",id).select("id,title,status,farm_id,field_id,assigned_to,due_date").single();if(error)throw new Error(error.message);
- const{error:auditError}=await admin.from("admin_audit_events").insert({actor_user_id:user.id,action:"task_status_repair",target_type:"task",target_id:id,reason,before_state:before,after_state:after,metadata:{source:"system-admin/support"}});if(auditError)throw new Error(`A módosítás sikerült, de az auditnapló írása hibázott: ${auditError.message}`);
- revalidatePath("/system-admin");revalidatePath("/system-admin/support");
+ const{admin,user}=await requireSystemAdmin();
+ const id=String(formData.get("task_id")||""),status=String(formData.get("status")||""),expected=String(formData.get("expected_status")||""),updated=String(formData.get("expected_updated_at")||""),reason=String(formData.get("reason")||"").trim();
+ if(!financeUuid.test(id)||!["open","in_progress"].includes(status)||!["open","in_progress"].includes(expected)||!Number.isFinite(Date.parse(updated))||reason.length<8||reason.length>400)throw new Error("Érvénytelen állapotjavítás vagy indoklás.");
+ const {data,error}=await admin.rpc("system_admin_repair_task",{p_actor:user.id,p_task:id,p_expected_status:expected,p_expected_updated_at:updated,p_status:status,p_reason:reason});
+ if(error||data!==true)throw new Error("Az auditált állapotjavítás nem igazolható. Frissítsd az adatokat; közvetlen módosítás nem történt ebből az alkalmazásból.");
+ try{for(const path of ["/system-admin","/system-admin/support","/admin/tasks","/tasks","/work","/dashboard"])revalidatePath(path)}catch(error){console.error("Állapotjavítás utáni frissítés sikertelen",error)}
 }
 
 const financeUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,10 +38,14 @@ export async function grantAdvisorFinance(form:FormData){
  const farmId=String(form.get("farm_id")??""),advisorId=String(form.get("advisor_id")??""),basis=String(form.get("authorization_reference")??"").trim();
  if(!financeUuid.test(farmId)||!financeUuid.test(advisorId)||basis.length<8||basis.length>400||form.get("basis_ack")!=="yes")throw new Error("Érvényes gazdaság, szaktanácsadó és igazolt adatkezelési felhatalmazás szükséges.");
  const{admin,user}=await requireSystemAdmin();
- const[{data:farm},{data:advisor}]=await Promise.all([admin.from("farms").select("id,owner_id").eq("id",farmId).maybeSingle(),admin.from("profiles").select("id,role,system_role").eq("id",advisorId).maybeSingle()]);
- if(!farm||!advisor||advisor.role!=="advisor"||(advisor.system_role??"user")!=="user")throw new Error("Csak létező gazdasághoz és szaktanácsadóhoz adható jogosultság.");
- const{error}=await admin.from("farm_advisor_finance_grants").upsert({farm_id:farm.id,owner_id:farm.owner_id,advisor_id:advisor.id,granted_by:user.id,authorization_reference:basis,granted_at:new Date().toISOString(),revoked_at:null,revoked_by:null,revocation_reason:null,updated_at:new Date().toISOString()},{onConflict:"farm_id,advisor_id"});
- if(error)throw new Error(`A hozzárendelés nem sikerült: ${error.message}`);
+ const[{data:farm,error:farmError},{data:advisor,error:advisorError}]=await Promise.all([admin.from("farms").select("id,owner_id").eq("id",farmId).maybeSingle(),admin.from("profiles").select("id,role,system_role").eq("id",advisorId).maybeSingle()]);
+ if(farmError||advisorError||!farm||!advisor||advisor.role!=="advisor"||(advisor.system_role??"user")!=="user")throw new Error("Csak létező gazdasághoz és szaktanácsadóhoz adható jogosultság.");
+ const existing=await admin.from("farm_advisor_finance_grants").select("owner_id,revoked_at,updated_at").eq("farm_id",farmId).eq("advisor_id",advisorId).maybeSingle();
+ if(existing.error)throw new Error("A meglévő hozzáférés nem ellenőrizhető.");
+ if(existing.data&&!existing.data.revoked_at)throw new Error("Van már vissza nem vont hozzárendelés. Új felhatalmazás előtt vond vissza a régit.");
+ const stamp=new Date().toISOString(),values={farm_id:farm.id,owner_id:farm.owner_id,advisor_id:advisor.id,granted_by:user.id,authorization_reference:basis,granted_at:stamp,revoked_at:null,revoked_by:null,revocation_reason:null,updated_at:stamp};
+ const result=existing.data?await admin.from("farm_advisor_finance_grants").update(values).eq("farm_id",farmId).eq("advisor_id",advisorId).eq("updated_at",existing.data.updated_at).not("revoked_at","is",null).select("farm_id"):await admin.from("farm_advisor_finance_grants").insert(values).select("farm_id");
+ if(result.error||result.data?.length!==1)throw new Error("A hozzárendelés nem igazolható. Ellenőrizd a jogosultságlistát.");
  revalidatePath("/system-admin/finance");revalidatePath("/admin/profit");redirect("/system-admin/finance?result=granted");
 }
 export async function revokeAdvisorFinance(form:FormData){

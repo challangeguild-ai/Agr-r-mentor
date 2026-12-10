@@ -1,30 +1,33 @@
+import {requirePortalReads,isOpenPortalTask,readPortalPages} from "@/lib/farmerReadModel";
 import Link from "next/link";
 import {createSystemAdminDataClient} from "@/lib/supabase/systemAdminData";
 import {BlockHelpButton} from "@/components/GuidedTour";
 import styles from "./system-admin-dashboard.module.css";
 
-const AUDIT_ACTION_LABELS:Record<string,string>={task_status_repair:"Feladatállapot helyesbítése"};
+const AUDIT_ACTION_LABELS:Record<string,string>={task_status_repair:"Feladatállapot helyesbítése",advisor_finance_granted:"Pénzügyi hozzáférés engedélyezése",advisor_finance_revoked:"Pénzügyi hozzáférés visszavonása",advisor_finance_view:"Pénzügyi betekintés"};
 const AUDIT_TARGET_LABELS:Record<string,string>={task:"Feladat",user:"Felhasználó",farm:"Gazdaság",field:"Földtábla"};
 
 export default async function SystemAdminPage(){
  const supabase=await createSystemAdminDataClient();
- const[{count:users},{count:farms},{count:fields},{count:tasks},{count:openTasks},{count:reports},{count:securityHigh},{data:recentAudit}]=await Promise.all([
+ const[userRead,farmRead,fieldRead,taskRead,openRead,reportRead,securityRead,auditRead]=await Promise.all([
   supabase.from("profiles").select("id",{count:"exact",head:true}),
   supabase.from("farms").select("id",{count:"exact",head:true}),
   supabase.from("fields").select("id",{count:"exact",head:true}).eq("status","active"),
   supabase.from("tasks").select("id",{count:"exact",head:true}),
-  supabase.from("tasks").select("id",{count:"exact",head:true}).neq("status","done"),
+  supabase.from("tasks").select("id",{count:"exact",head:true}).not("status","in","(done,cancelled)"),
   supabase.from("farmer_reports").select("id",{count:"exact",head:true}).neq("status","closed"),
   supabase.from("security_events").select("id",{count:"exact",head:true}).gte("risk_score",70),
   supabase.from("admin_audit_events").select("id,created_at,action,target_type,target_id,reason").order("created_at",{ascending:false}).limit(8)
  ]);
+ requirePortalReads(userRead,farmRead,fieldRead,taskRead,openRead,reportRead,securityRead,auditRead);
+ const users=userRead.count,farms=farmRead.count,fields=fieldRead.count,tasks=taskRead.count,openTasks=openRead.count,reports=reportRead.count,securityHigh=securityRead.count,recentAudit=auditRead.data;
  const cards=[
   ["Felhasználók",users??0,"/system-admin/users","Gazdák, szaktanácsadók és rendszerjogok","♙"],
   ["Gazdaságok",farms??0,"/system-admin/support","Teljes támogatási és hibajavítási nézet","▥"],
   ["Földtáblák",fields??0,"/system-admin/support","Rendszerszintű adatok támogatási nézetben","◇"],
   ["Nyitott feladatok",openTasks??0,"/system-admin/support","Elakadt munkafolyamatok vizsgálata","☑"],
   ["Nyitott jelzések",reports??0,"/system-admin/support","Támogatási célú rendszeráttekintés","✉"],
-  ["Magas kockázat",securityHigh??0,"/system-admin/security","Biztonsági események ellenőrzése","⚠"]
+  ["Magas kockázat (összes)",securityHigh??0,"/system-admin/security","Biztonsági események ellenőrzése","⚠"]
  ] as const;
  const attention=(openTasks??0)+(reports??0)+(securityHigh??0);
  return <main className={styles.page}>
@@ -34,7 +37,7 @@ export default async function SystemAdminPage(){
   </header>
 
   <section className={styles.hero} data-help-block="system-overview">
-   <div><span>RENDSZERÁLLAPOT</span><h2><strong>{attention}</strong> ügy igényel rendszeradminisztrátori figyelmet</h2><p>{openTasks??0} nyitott feladat · {reports??0} nyitott jelzés · {securityHigh??0} magas kockázatú esemény</p></div>
+   <div><span>RENDSZERÁLLAPOT</span><h2><strong>{attention}</strong> nyitott ügy és naplózott magas kockázatú esemény</h2><p>{openTasks??0} nyitott feladat · {reports??0} nyitott jelzés · {securityHigh??0} magas kockázatú esemény</p></div>
    <Link href="/system-admin/security">Biztonsági központ →</Link>
   </section>
 
