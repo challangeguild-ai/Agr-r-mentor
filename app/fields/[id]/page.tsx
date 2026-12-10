@@ -11,6 +11,7 @@ import {FarmerReportMedia} from "@/components/FarmerReportMedia";
 import {FieldMapEditor} from "@/components/FieldMapEditor";
 import {FieldBoundaryProposalLauncher} from "@/components/FieldBoundaryProposalLauncher";
 import {canSubmitTaskProof} from "@/lib/taskWorkflow";
+import {requirePortalReads,isOpenPortalTask} from "@/lib/farmerReadModel";
 
 function formatDate(v:string|null|undefined){return v?new Date(v).toLocaleDateString("hu-HU"):"—"}
 function conditionLabel(v:string|null|undefined){if(v==="good")return"Jó állapot";if(v==="attention")return"Figyelmet igényel";if(v==="critical")return"Kritikus";return"Nincs szemle"}
@@ -27,31 +28,37 @@ export default async function FieldDetailPage({params}:{params:Promise<{id:strin
   const{data:{user}}=await supabase.auth.getUser();
   if(!user)redirect("/login");
 
-  const[{data:profile},{data:field}]=await Promise.all([
+  const[profileRead,fieldRead]=await Promise.all([
     supabase.from("profiles").select("role,system_role,full_name").eq("id",user.id).maybeSingle(),
     supabase.from("fields").select("id,farm_id,name,area_ha,current_crop,crop_year,sowing_date,status,notes,center_lat,center_lng,boundary_geojson").eq("id",id).maybeSingle()
   ]);
+  requirePortalReads(profileRead,fieldRead);
+  const profile=profileRead.data,field=fieldRead.data;
   if(profile?.system_role==="admin")redirect("/system-admin");
   if(!field)notFound();
 
-  const[{data:farm},{data:tasks},{data:inspections},{data:timeline},{data:reports},{data:documents},{data:weather}]=await Promise.all([
+  const[farmRead,taskRead,inspectionRead,timelineRead,reportRead,documentRead,weatherRead]=await Promise.all([
     supabase.from("farms").select("name,settlement,address,owner_id").eq("id",field.farm_id).maybeSingle(),
     supabase.from("tasks").select("id,title,description,due_date,priority,status,created_at,assigned_to,completed_at").eq("field_id",id).order("created_at",{ascending:false}),
     supabase.from("inspections").select("id,inspected_at,condition,notes,recommendation,created_at,follow_up_status,next_check_at,issue_status,previous_inspection_id").eq("field_id",id).order("inspected_at",{ascending:false}),
     supabase.from("timeline_events").select("id,event_type,title,description,event_at,created_at").eq("field_id",id).order("event_at",{ascending:false}),
     supabase.from("farmer_reports").select("id,title,message,status,created_at,advisor_reply,replied_at,closed_at").eq("field_id",id).order("created_at",{ascending:false}),
     supabase.from("documents").select("id,title,category,file_name,created_at,file_size").eq("field_id",id).order("created_at",{ascending:false}).limit(8),
-    supabase.from("field_weather_daily").select("id,weather_date,source_type,provider,station_number,station_name,distance_km,precipitation_mm,temperature_min_c,temperature_max_c,source_url,fetched_at").eq("field_id",id).order("weather_date",{ascending:false}).limit(120)
+    supabase.from("field_weather_daily").select("id,weather_date,source_type,provider,station_number,station_name,distance_km,precipitation_mm,temperature_min_c,temperature_max_c,source_url,fetched_at").eq("field_id",id).eq("source_type","measured").eq("provider","HungaroMet").order("weather_date",{ascending:false}).limit(120)
   ]);
 
+  requirePortalReads(farmRead,taskRead,inspectionRead,timelineRead,reportRead,documentRead,weatherRead);
+  const farm=farmRead.data,tasks=taskRead.data,inspections=inspectionRead.data,timeline=timelineRead.data,reports=reportRead.data,documents=documentRead.data,weather=weatherRead.data;
   const inspectionIds=(inspections??[]).map(i=>i.id);
   const reportIds=(reports??[]).map(r=>r.id);
-  const[{data:media},{data:reportMedia}]=await Promise.all([
-    inspectionIds.length?supabase.from("inspection_media").select("id,inspection_id,storage_path,file_name,media_type").in("inspection_id",inspectionIds).order("created_at"):Promise.resolve({data:[]}),
-    reportIds.length?supabase.from("farmer_report_media").select("id,report_id,storage_path,file_name,media_type").in("report_id",reportIds).order("created_at"):Promise.resolve({data:[]})
+  const[mediaRead,reportMediaRead]=await Promise.all([
+    inspectionIds.length?supabase.from("inspection_media").select("id,inspection_id,storage_path,file_name,media_type").in("inspection_id",inspectionIds).order("created_at"):Promise.resolve({data:[],error:null}),
+    reportIds.length?supabase.from("farmer_report_media").select("id,report_id,storage_path,file_name,media_type").in("report_id",reportIds).order("created_at"):Promise.resolve({data:[],error:null})
   ]);
 
-  const openTasks=(tasks??[]).filter(t=>t.status!=="done");
+  requirePortalReads(mediaRead,reportMediaRead);
+  const media=mediaRead.data,reportMedia=reportMediaRead.data;
+  const openTasks=(tasks??[]).filter(t=>isOpenPortalTask(t.status));
   const isOwner=farm?.owner_id===user.id;
   const [{data:membership},{data:lastProposal,error:proposalError}]=await Promise.all([
     isOwner||profile?.role==="advisor"?Promise.resolve({data:null}):supabase.from("farm_members").select("member_role").eq("farm_id",field.farm_id).eq("user_id",user.id).eq("active",true).maybeSingle(),

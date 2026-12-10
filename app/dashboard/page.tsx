@@ -8,43 +8,48 @@ import {FieldMiniMap} from "@/components/FieldMiniMap";
 import {dailyWorkSeverityLabel,prioritizeDailyWork,type DailyWorkInput} from "@/lib/dailyWorkPriority";
 import {summarizeStationPrecipitation} from "@/lib/weather/rollingPrecipitation";
 import {selectResumeCards} from "@/lib/dashboardResume";
+import {requirePortalReads,isOpenPortalTask,isActionablePortalTask,awaitsTaskReview,portalDueDays,readPortalPages} from "@/lib/farmerReadModel";
 import styles from "./dashboard.module.css";
 
 function d(v:string|null|undefined){return v?new Date(v).toLocaleDateString("hu-HU"):"—"}
-function daysUntil(v:string|null|undefined){if(!v)return null;const n=new Date();n.setHours(0,0,0,0);const x=new Date(v);x.setHours(0,0,0,0);return Math.ceil((x.getTime()-n.getTime())/86400000)}
 function conditionLabel(v:string|null|undefined){return v==="critical"?"Kritikus":v==="attention"?"Figyelmet igényel":v==="good"?"Megfelelő":"Nincs szemle"}
 function isAfter(a:string|null|undefined,b:string|null|undefined){return !!a&&!!b&&new Date(a).getTime()>=new Date(b).getTime()}
 function eventLabel(v:string|null){const m:Record<string,string>={inspection:"Helyszíni szemle",inspection_followup:"Visszaellenőrzés",task:"Teendő",task_completed:"Teendő elvégezve",task_submitted_review:"Végrehajtás beküldve",task_review_approved:"Végrehajtás jóváhagyva",task_review_rejected:"Végrehajtás javításra visszaküldve",farmer_report:"Bejelentés",advisor_reply:"Szaktanácsadói válasz",field_operation:"Gazdálkodási művelet",weather_observation:"Időjárási esemény"};return m[v||""]||"Gazdasági esemény"}
 
 export default async function DashboardPage({searchParams}:{searchParams:Promise<{q?:string}>}){
- const{q=""}=await searchParams;
- const query=q.trim().toLocaleLowerCase("hu-HU");
+ const{q:requestedQuery=""}=await searchParams;
+ const q=typeof requestedQuery==="string"?requestedQuery.trim().slice(0,120):"";
+ const query=q.toLocaleLowerCase("hu-HU");
  const supabase=await createClient();
  const{data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const{data:profile}=await supabase.from("profiles").select("full_name,role,system_role").eq("id",user.id).maybeSingle();
+ const{data:profile,error:profileError}=await supabase.from("profiles").select("full_name,role,system_role").eq("id",user.id).maybeSingle();
+ requirePortalReads({error:profileError});
  if(profile?.system_role==="admin")redirect("/system-admin");if(profile?.role==="advisor")redirect("/admin");
 
- const[{data:farms},{data:tasks},{data:timeline},{data:documents},{data:inspections},{data:reports}]=await Promise.all([
+ const[farmRead,taskRows,timelineRead,documentRead,inspectionRows,reportRead]=await Promise.all([
   supabase.from("farms").select("id,name,settlement").order("created_at"),
-  supabase.from("tasks").select("id,title,due_date,priority,status,review_status,field_id,farm_id,created_at").order("due_date",{ascending:true,nullsFirst:false}).limit(300),
+  readPortalPages((from,to)=>supabase.from("tasks").select("id,title,due_date,priority,status,review_status,field_id,farm_id,created_at").not("status","in","(done,cancelled)").order("due_date",{ascending:true,nullsFirst:false}).order("id").range(from,to)),
   supabase.from("timeline_events").select("id,event_type,title,description,event_at,created_at,field_id").order("event_at",{ascending:false}).limit(6),
   supabase.from("documents").select("id,title,created_at,file_size").order("created_at",{ascending:false}).limit(3),
-  supabase.from("inspections").select("id,inspected_at,field_id,condition,next_check_at,issue_status").order("inspected_at",{ascending:false}).limit(200),
+  readPortalPages((from,to)=>supabase.from("inspections").select("id,inspected_at,field_id,condition,next_check_at,issue_status").order("inspected_at",{ascending:false}).order("id").range(from,to)),
   supabase.from("farmer_reports").select("id,title,status,field_id,advisor_reply,replied_at,created_at").order("created_at",{ascending:false}).limit(100)
  ]);
+ requirePortalReads(farmRead,timelineRead,documentRead,reportRead);
+ const farms=farmRead.data,tasks=taskRows,timeline=timelineRead.data,documents=documentRead.data,inspections=inspectionRows,reports=reportRead.data;
  const farmIds=(farms??[]).map(f=>f.id);
- const{data:fields}=farmIds.length?await supabase.from("fields").select("id,name,area_ha,current_crop,crop_year,farm_id,status,center_lat,center_lng,boundary_geojson").in("farm_id",farmIds).eq("status","active").order("name"):{data:[]};
+ const fields=farmIds.length?await readPortalPages((from,to)=>supabase.from("fields").select("id,name,area_ha,current_crop,crop_year,farm_id,status,center_lat,center_lng,boundary_geojson").in("farm_id",farmIds).eq("status","active").order("name").order("id").range(from,to)):[];
  const reportIds=(reports??[]).map(r=>r.id);
- const{data:receipts}=reportIds.length?await supabase.from("communication_receipts").select("entity_id,last_seen_at").eq("entity_type","farmer_report").eq("viewer_id",user.id).in("entity_id",reportIds):{data:[]};
+ const{data:receipts,error:receiptError}=reportIds.length?await supabase.from("communication_receipts").select("entity_id,last_seen_at").eq("entity_type","farmer_report").eq("viewer_id",user.id).in("entity_id",reportIds):{data:[],error:null};
+ requirePortalReads({error:receiptError});
  const fieldIds=(fields??[]).map(f=>f.id);
  const since30=new Date();since30.setDate(since30.getDate()-30);
- const{data:weather}=fieldIds.length?await supabase.from("field_weather_daily").select("field_id,weather_date,precipitation_mm,source_type,provider,station_name,distance_km,fetched_at").in("field_id",fieldIds).gte("weather_date",since30.toISOString().slice(0,10)).order("weather_date",{ascending:false}):{data:[]};
+ const weather=fieldIds.length?await readPortalPages((from,to)=>supabase.from("field_weather_daily").select("field_id,weather_date,precipitation_mm,source_type,provider,station_name,distance_km,fetched_at").in("field_id",fieldIds).eq("source_type","measured").eq("provider","HungaroMet").gte("weather_date",since30.toISOString().slice(0,10)).order("weather_date",{ascending:false}).order("id").range(from,to)):[];
 
  const farmMap=new Map((farms??[]).map(f=>[f.id,f])),fieldMap=new Map((fields??[]).map(f=>[f.id,f])),receiptMap=new Map((receipts??[]).map(r=>[r.entity_id,r.last_seen_at]));
- const inspectionMap=new Map<string,any>();for(const i of inspections??[]){if(i.field_id&&!inspectionMap.has(i.field_id))inspectionMap.set(i.field_id,i)}
- const openTasks=(tasks??[]).filter(t=>t.status!=="done"&&t.status!=="cancelled");
- const overdue=openTasks.filter(t=>{const x=daysUntil(t.due_date);return x!==null&&x<0});
- const waitingReview=openTasks.filter(t=>t.status==="submitted"||t.review_status==="pending");
+ const inspectionMap=new Map<string,any>();for(const i of inspections??[]){if(i.field_id&&fieldMap.has(i.field_id)&&!inspectionMap.has(i.field_id))inspectionMap.set(i.field_id,i)}
+ const openTasks=(tasks??[]).filter(t=>isOpenPortalTask(t.status));
+ const overdue=openTasks.filter(t=>{const x=portalDueDays(t.due_date);return isActionablePortalTask(t)&&x!==null&&x<0});
+ const waitingReview=openTasks.filter(awaitsTaskReview);
  const critical=[...inspectionMap.values()].filter(i=>i.condition==="critical"),attention=[...inspectionMap.values()].filter(i=>i.condition==="attention");
  const unreadReplies=(reports??[]).filter(r=>{if(!r.advisor_reply||r.status==="closed"||!r.replied_at)return false;const seen=receiptMap.get(r.id);return !seen||!isAfter(seen,r.replied_at)});
  const totalArea=(fields??[]).reduce((sum,f)=>sum+Number(f.area_ha||0),0),name=profile?.full_name||"Gazdálkodó";
@@ -60,7 +65,7 @@ export default async function DashboardPage({searchParams}:{searchParams:Promise
 
  const workItems:DailyWorkInput[]=[
   ...openTasks.map(t=>({id:t.id,kind:"task" as const,title:t.title,dueAt:t.due_date,createdAt:t.created_at,priority:t.priority,status:t.status,farmId:t.farm_id,fieldId:t.field_id})),
-  ...(inspections??[]).filter(i=>i.condition==="critical"||!!i.next_check_at).map(i=>({id:i.id,kind:"inspection" as const,title:i.condition==="critical"?"Kritikus táblaállapot":"Visszaellenőrzés",dueAt:i.next_check_at,createdAt:i.inspected_at,condition:i.condition,status:i.issue_status,fieldId:i.field_id})),
+  ...[...inspectionMap.values()].filter(i=>i.issue_status!=="resolved"&&(i.condition==="critical"||!!i.next_check_at)).map(i=>({id:i.id,kind:"inspection" as const,title:i.condition==="critical"?"Kritikus táblaállapot":"Visszaellenőrzés",dueAt:i.next_check_at,createdAt:i.inspected_at,condition:i.condition,status:i.issue_status,fieldId:i.field_id})),
   ...unreadReplies.map(r=>({id:r.id,kind:"report" as const,title:r.title,createdAt:r.replied_at||r.created_at,status:r.status,unread:true,fieldId:r.field_id}))
  ];
  const prioritized=prioritizeDailyWork(workItems).slice(0,4);
