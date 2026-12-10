@@ -27,8 +27,8 @@ BEGIN
  UPDATE public.tasks SET status='submitted',review_status='pending',updated_at=now() WHERE id=fixture;
  rejected:=false;
  BEGIN
- PERFORM public.system_admin_repair_task(actor,fixture,'open',now(),'in_progress','local regression test');
- EXCEPTION WHEN raise_exception THEN IF SQLERRM='Stale task state' THEN rejected:=true; ELSE RAISE; END IF;
+ PERFORM public.system_admin_repair_task(actor,fixture,'submitted',now(),'in_progress','local regression test');
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM='Invalid repair' THEN rejected:=true; ELSE RAISE; END IF;
  END;
  IF NOT rejected THEN RAISE EXCEPTION 'Submitted task repair was accepted'; END IF;
 END;

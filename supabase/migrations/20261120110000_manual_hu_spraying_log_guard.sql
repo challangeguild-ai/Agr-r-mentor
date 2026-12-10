@@ -33,7 +33,6 @@ begin
       raise exception 'Kézi növényvédelmi naplózáshoz szer, kultúra, pozitív tényleges dózis, mértékegység és az engedélyokirat ellenőrzésének megerősítése kell; hivatalos maximum nem választható.';
     end if;
     new.catalog_mode := 'manual';
-    new.catalog_snapshot := '{}'::jsonb;
     new.official_dose_max := null;
     new.authorization_number := null;
     new.regulatory_category := null;
@@ -105,31 +104,6 @@ on public.field_operations for each row
 execute function public.guard_hu_plant_protection_regulatory_status();
 
 revoke all on function public.guard_hu_plant_protection_regulatory_status() from public,anon,authenticated;
-
--- Direct edits of server-derived metadata must not turn a manual log into an
--- officially verified or approved record. Leave unrelated legacy edits alone.
-drop trigger if exists guard_hu_manual_snapshot_integrity on public.field_operations;
-create trigger guard_hu_manual_snapshot_integrity
-before update of catalog_mode, catalog_snapshot, regulatory_snapshot, official_dose_max, authorization_number, regulatory_category, approval_required, approval_status, requested_approver_id, approver_name, approved_by, approved_at, approval_basis, approval_note
-on public.field_operations for each row
-when (new.country_code='HU' and new.operation_type in ('spraying','plant_protection')
- and new.product_id is null and (
-  new.catalog_mode is distinct from old.catalog_mode
-  or new.catalog_snapshot is distinct from old.catalog_snapshot
-  or new.regulatory_snapshot is distinct from old.regulatory_snapshot
-  or new.official_dose_max is distinct from old.official_dose_max
-  or new.authorization_number is distinct from old.authorization_number
-  or new.regulatory_category is distinct from old.regulatory_category
-  or new.approval_required is distinct from old.approval_required
-  or new.approval_status is distinct from old.approval_status
-  or new.requested_approver_id is distinct from old.requested_approver_id
-  or new.approver_name is distinct from old.approver_name
-  or new.approved_by is distinct from old.approved_by
-  or new.approved_at is distinct from old.approved_at
-  or new.approval_basis is distinct from old.approval_basis
-  or new.approval_note is distinct from old.approval_note
- ))
-execute function public.guard_hu_plant_protection_regulatory_status();
 
 -- Clients must fail closed until the guarded trigger is actually installed.
 -- This capability marker is not an authorization decision; INSERT RLS and the

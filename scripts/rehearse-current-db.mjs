@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
 export const containerName="supabase_db_AgrarMentor-friss-proba";
-const huPath="supabase/migrations/20261120110000_manual_hu_spraying_log_guard.sql";
+const huPath="scripts/sql/manual_hu_spraying_forward-draft.sql";
 const proofPath="supabase/migrations/20261119110000_verified_task_proof_rpc_guard.sql";
 const gatePath="scripts/check-android-production-gates.sql";
 const behaviorPath="scripts/rehearse-hu-trigger-behavior.sql";
@@ -78,11 +78,29 @@ $post$;`,
  "ROLLBACK;","\\echo LOCAL_FORWARD_REHEARSAL_PASS_ROLLBACK"
  ].join("\n")+"\n";
 }
+export function isLocalDockerEndpoint(endpoint){
+ if(typeof endpoint!=="string")return false;
+ // Only local named pipes and Unix-domain sockets; no TCP, SSH or remote contexts.
+ return /^npipe:\/\/\/[./]+\/pipe\/[^/\\]+$/i.test(endpoint)
+  || /^unix:\/\/\/[^\r\n]+\.sock$/.test(endpoint);
+}
+function requireLocalDocker(){
+ // The active context and DOCKER_HOST must both be local when provided.
+ if(process.env.DOCKER_HOST&&!isLocalDockerEndpoint(process.env.DOCKER_HOST))
+  throw Error("Remote DOCKER_HOST is forbidden for the rehearsal");
+ const current=spawnSync("docker",["context","show"],{encoding:"utf8"});
+ const name=current.stdout?.trim();
+ if(current.status!==0||!name||/[\r\n]/.test(name))throw Error("Docker context cannot be verified");
+ const inspect=spawnSync("docker",["context","inspect",name,"--format","{{.Endpoints.docker.Host}}"],{encoding:"utf8"});
+ if(inspect.status!==0||!isLocalDockerEndpoint(inspect.stdout?.trim()))
+  throw Error("Only a local Docker socket is allowed for the rehearsal");
+}
 export function runLocal(){
+ requireLocalDocker();
  const check=spawnSync("docker",["inspect","--format","{{.Name}}|{{.State.Running}}",containerName],{encoding:"utf8"});
  if(check.status!==0||check.stdout?.trim()!=="/"+containerName+"|true")
  throw Error("Required restored local Docker container is not running: "+containerName);
- const run=spawnSync("docker",["exec","-i",containerName,"psql","-X","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],{input:buildRehearsal(),encoding:"utf8",maxBuffer:2*1024*1024});
+ const run=spawnSync("docker",["exec","-i",containerName,"psql","-X","-h","/var/run/postgresql","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],{input:buildRehearsal(),encoding:"utf8",maxBuffer:2*1024*1024});
  if(run.stdout)process.stdout.write(run.stdout);
  if(run.stderr)process.stderr.write(run.stderr);
  if(run.status!==0||!run.stdout?.includes("LOCAL_FORWARD_REHEARSAL_PASS_ROLLBACK"))
