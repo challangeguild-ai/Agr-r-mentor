@@ -65,8 +65,8 @@ private val MutedText=AgrarDesign.subdued
 internal data class PortalPalette(val accent:Color,val tint:Color,val border:Color,val drawer:Color,val ink:Color=AgrarDesign.ink,val muted:Color=AgrarDesign.subdued)
 private fun palette(role:PortalRole)=when(role){
  PortalRole.FARMER->PortalPalette(Color(0xFF12613F),Color(0xFFE7F3E8),Color(0xFFDFE3D9),Color(0xFF00543B))
- PortalRole.ADVISOR->PortalPalette(Color(0xFF286F9C),Color(0xFFE8F2F9),Color(0xFFDCE4E9),Color(0xFF173B61),Color(0xFF1D3140),Color(0xFF697987))
- PortalRole.SYSTEM_ADMIN->PortalPalette(Color(0xFF94323D),Color(0xFFF8E9EB),Color(0xFFE9DCE0),Color(0xFF681F28),Color(0xFF392429),Color(0xFF7C6C70))
+ PortalRole.ADVISOR->PortalPalette(Color(0xFF286F9C),Color(0xFFE8F2F9),Color(0xFFDCE4E9),Color(0xFF173B61),Color(0xFF1D3140),Color(0xFF5E6D7A))
+ PortalRole.SYSTEM_ADMIN->PortalPalette(Color(0xFF94323D),Color(0xFFF8E9EB),Color(0xFFE9DCE0),Color(0xFF681F28),Color(0xFF392429),Color(0xFF756368))
 }
 
 /**

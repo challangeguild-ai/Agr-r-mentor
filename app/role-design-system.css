@@ -4,7 +4,7 @@
  --agrar-ui-surface:#fffdf8;
  --agrar-ui-canvas:#f5f3ed;
  --agrar-ui-ink:#1d3026;
- --agrar-ui-muted:#69776e;
+ --agrar-ui-muted:#606e65;
  --agrar-ui-border:#dfe3d9;
  --agrar-ui-card-radius:13px;
  --agrar-ui-control-radius:9px;
@@ -12,23 +12,23 @@
  --agrar-ui-gap:12px;
  --agrar-ui-accent:#12613f;
  --agrar-ui-soft:#e7f3e8;
- --agrar-ui-focus:#8bbca0;
+ --agrar-ui-focus:#12613f;
 }
 .agrar-role-advisor{
  --agrar-ui-accent:#286f9c;
  --agrar-ui-soft:#e8f2f9;
  --agrar-ui-ink:#1d3140;
- --agrar-ui-muted:#697987;
+ --agrar-ui-muted:#5e6d7a;
  --agrar-ui-border:#dce4e9;
- --agrar-ui-focus:#8cb7d3;
+ --agrar-ui-focus:#286f9c;
 }
 .agrar-role-system-admin{
  --agrar-ui-accent:#94323d;
  --agrar-ui-soft:#f8e9eb;
  --agrar-ui-ink:#392429;
- --agrar-ui-muted:#7c6c70;
+ --agrar-ui-muted:#756368;
  --agrar-ui-border:#e9dce0;
- --agrar-ui-focus:#d79aa2;
+ --agrar-ui-focus:#94323d;
 }
 /* Existing non-dashboard pages use these original shared global classes. */
 .agrar-role-ui{
@@ -263,3 +263,27 @@
 @media(max-width:359px){
  :is(.farmer-app,.agrar-role-ui) .am-wizard .am-wizard-progress-labeled{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Visual QA: short desktop/tablet drawers must not sacrifice their final links.
+   The same scroll surface includes help and the account footer. */
+@media(min-width:768px) and (max-height:780px){
+ :is(.farmer-app,.agrar-role-ui) [data-portal-drawer]{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain}
+ :is(.farmer-app,.agrar-role-ui) [data-portal-drawer] [data-portal-nav]{flex:none;min-height:max-content;overflow:visible}
+ :is(.farmer-app,.agrar-role-ui) [data-portal-drawer] [data-portal-help]{flex:none;max-height:none;overflow:visible}
+}
+:is(.farmer-app,.agrar-role-ui) [data-portal-drawer] [data-portal-account] :is(a,button){min-height:44px}
+:is(.farmer-app,.agrar-role-ui) [data-portal-drawer] [data-portal-brand] :is(img,span){max-width:100%}
+:is(.farmer-app,.agrar-role-ui) [data-portal-drawer] [data-portal-account] :is(strong,small){overflow-wrap:anywhere}
+:is(.farmer-app,.agrar-role-ui) [data-portal-launch]:focus-visible{
+ outline:3px solid var(--agrar-ui-focus)!important;outline-offset:3px!important;
+ box-shadow:0 0 0 2px var(--agrar-ui-surface)!important;
+}
+@media(max-height:500px){
+ [data-portal-tour-controls]{max-height:calc(100dvh - 24px)!important;top:12px!important}
+}
+[data-portal-tour-welcome]{overflow-y:auto;overscroll-behavior:contain}
+[data-portal-tour-welcome]>div{max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box}
+[data-portal-tour-controls]{box-sizing:border-box;max-width:calc(100vw - 24px)}
+[data-portal-tour-controls]>div:last-child{flex-wrap:wrap}
+[data-portal-tour-controls]>div:last-child>div{flex-wrap:wrap}

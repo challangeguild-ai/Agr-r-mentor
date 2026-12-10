@@ -61,3 +61,13 @@
 .menu>a{color:var(--agrar-ui-ink)}
 .menu>a:hover{background:var(--agrar-ui-soft);color:var(--agrar-ui-accent)}
 .profile:focus-visible,.menu>a:focus-visible,.logout:focus-visible{outline-color:var(--agrar-ui-focus)!important}
+
+/* Shared profile is not a farmer search surface for professional roles. */
+.professionalBar{display:flex;justify-content:flex-end;align-items:center}
+.professionalBar .actions{margin-left:auto}
+.search input::placeholder{color:var(--agrar-ui-muted,#606e65)}
+@media(max-width:767px){
+ .professionalBar{padding-left:0}
+ .profile{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important}
+ .profileWrap{min-width:44px}
+}

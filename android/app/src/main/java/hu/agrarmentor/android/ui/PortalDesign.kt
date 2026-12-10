@@ -34,7 +34,7 @@ internal object AgrarDesign {
  val cream=Color(0xFFF5F3ED)
  val surface=Color(0xFFFFFDF8)
  val ink=Color(0xFF1D3026)
- val subdued=Color(0xFF69776E)
+ val subdued=Color(0xFF606E65)
  val cardRadius=13.dp
  val controlRadius=9.dp
  val gap=12.dp

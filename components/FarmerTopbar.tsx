@@ -13,8 +13,9 @@ export function FarmerTopbar({
  placeholder="Keresés táblák, feladatok és események között…",
  defaultQuery="",
  searchAction="/dashboard",
- preserveSearchParams={}
-}:{userName?:string;placeholder?:string;defaultQuery?:string;searchAction?:string;preserveSearchParams?:Record<string,string>}){
+ preserveSearchParams={},
+ role="farmer"
+}:{userName?:string;placeholder?:string;defaultQuery?:string;searchAction?:string;preserveSearchParams?:Record<string,string>;role?:"farmer"|"advisor"|"system-admin"}){
  const supabase=useMemo(()=>createClient(),[]);
  const[profile,setProfile]=useState<ProfileState>({full_name:userName,avatar_url:null});
  const[open,setOpen]=useState(false);
@@ -34,29 +35,33 @@ export function FarmerTopbar({
 
  const name=profile.full_name?.trim()||userName||"Gazdálkodó";
  const initial=name.slice(0,1).toUpperCase()||"G";
- return <header className={styles.bar} data-tour="farmer-topbar">
-  <form className={styles.search} action={searchAction} method="get" data-tour="farmer-global-search">
+ const roleLabel=role==="advisor"?"Szaktanácsadó":role==="system-admin"?"Rendszeradminisztrátor":"Gazdálkodó";
+ const profileLabel=role==="advisor"?"Szaktanácsadói profil":role==="system-admin"?"Rendszeradminisztrátori profil":"Gazdálkodói profil";
+ return <header className={`${styles.bar} ${role!=="farmer"?styles.professionalBar:""}`} data-tour="farmer-topbar">
+  {role==="farmer"&&<form className={styles.search} action={searchAction} method="get" data-tour="farmer-global-search">
    <span aria-hidden="true">⌕</span>
    <input name="q" type="search" defaultValue={defaultQuery} placeholder={placeholder} aria-label={placeholder} title={placeholder}/>
    {Object.entries(preserveSearchParams).map(([name,value])=><input type="hidden" name={name} value={value} key={name}/>)}
    <button type="submit">Keresés</button>
-  </form>
+  </form>}
   <div className={styles.actions}>
-   <div data-tour="farmer-notification-bell"><NotificationBell/></div>
+   {role==="farmer"&&<div data-tour="farmer-notification-bell"><NotificationBell/></div>}
    <div className={styles.profileWrap} ref={wrap}>
-    <button className={styles.profile} type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} aria-haspopup="menu" data-tour="farmer-profile-menu">
+    <button className={styles.profile} type="button" onClick={()=>setOpen(v=>!v)} aria-label={`${name} – ${roleLabel} profilmenü`} aria-expanded={open} aria-haspopup="menu" data-tour="farmer-profile-menu">
      {profile.avatar_url?<img className={styles.avatarImage} src={profile.avatar_url} alt="Profilkép"/>:<span className={styles.avatar}>{initial}</span>}
-     <span className={styles.profileText}><strong>{name}</strong><small>Gazdálkodó</small></span>
+     <span className={styles.profileText}><strong>{name}</strong><small>{roleLabel}</small></span>
      <span className={styles.chevron} aria-hidden="true">⌄</span>
     </button>
     {open&&<div className={styles.menu} role="menu">
       <div className={styles.menuHead}>
        {profile.avatar_url?<img className={styles.menuAvatar} src={profile.avatar_url} alt="Profilkép"/>:<span className={styles.menuFallback}>{initial}</span>}
-       <div><strong>{name}</strong><small>Gazdálkodói profil</small></div>
+       <div><strong>{name}</strong><small>{profileLabel}</small></div>
       </div>
       <Link href="/profile" role="menuitem" onClick={()=>setOpen(false)}>Profil és profilkép <span>→</span></Link>
-      <Link href="/notifications" role="menuitem" onClick={()=>setOpen(false)}>Értesítési központ <span>→</span></Link>
-      <Link href="/team" role="menuitem" onClick={()=>setOpen(false)}>Munkatársak <span>→</span></Link>
+      {role==="farmer"&&<><Link href="/notifications" role="menuitem" onClick={()=>setOpen(false)}>Értesítési központ <span>→</span></Link>
+      <Link href="/team" role="menuitem" onClick={()=>setOpen(false)}>Munkatársak <span>→</span></Link></>}
+      {role==="advisor"&&<Link href="/admin/reports" role="menuitem" onClick={()=>setOpen(false)}>Gazdálkodói jelzések <span>→</span></Link>}
+      {role==="system-admin"&&<Link href="/system-admin/security" role="menuitem" onClick={()=>setOpen(false)}>Biztonsági események <span>→</span></Link>}
       <div className={styles.logoutRow}><LogoutButton className={styles.logout}/></div>
     </div>}
    </div>
