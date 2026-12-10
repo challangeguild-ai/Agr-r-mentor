@@ -64,7 +64,7 @@ export default async function DashboardPage({searchParams}:{searchParams:Promise
  }
 
  const workItems:DailyWorkInput[]=[
-  ...openTasks.map(t=>({id:t.id,kind:"task" as const,title:t.title,dueAt:t.due_date,createdAt:t.created_at,priority:t.priority,status:t.status,farmId:t.farm_id,fieldId:t.field_id})),
+  ...openTasks.filter(isActionablePortalTask).map(t=>({id:t.id,kind:"task" as const,title:t.title,dueAt:t.due_date,createdAt:t.created_at,priority:t.priority,status:t.status,farmId:t.farm_id,fieldId:t.field_id})),
   ...[...inspectionMap.values()].filter(i=>i.issue_status!=="resolved"&&(i.condition==="critical"||!!i.next_check_at)).map(i=>({id:i.id,kind:"inspection" as const,title:i.condition==="critical"?"Kritikus táblaállapot":"Visszaellenőrzés",dueAt:i.next_check_at,createdAt:i.inspected_at,condition:i.condition,status:i.issue_status,fieldId:i.field_id})),
   ...unreadReplies.map(r=>({id:r.id,kind:"report" as const,title:r.title,createdAt:r.replied_at||r.created_at,status:r.status,unread:true,fieldId:r.field_id}))
  ];
@@ -73,13 +73,13 @@ export default async function DashboardPage({searchParams}:{searchParams:Promise
 
  const fieldCards=(fields??[]).map(f=>({field:f,inspection:inspectionMap.get(f.id),weather:weatherSummary.get(f.id)})).sort((a,b)=>{const rank=(v:string|undefined)=>v==="critical"?0:v==="attention"?1:v==="good"?2:3;return rank(a.inspection?.condition)-rank(b.inspection?.condition)||a.field.name.localeCompare(b.field.name,"hu")}).slice(0,3);
  const loc=(item:DailyWorkInput)=>item.fieldId?fieldMap.get(item.fieldId)?.name||"Földtábla":item.farmId?farmMap.get(item.farmId)?.name||"Gazdaság":"Gazdasági ügy";
- const href=(item:DailyWorkInput)=>item.kind==="report"?"/messages":item.kind==="inspection"&&item.fieldId?"/fields/"+item.fieldId:"/tasks";
+ const href=(item:DailyWorkInput)=>item.kind==="report"?"/messages":item.kind==="inspection"&&item.fieldId?"/fields/"+item.fieldId:"/tasks?view=all#task-"+encodeURIComponent(item.id);
  const action=(item:DailyWorkInput)=>item.kind==="report"?"Üzenet":item.kind==="inspection"?"Szemle":"Feladat";
  const today=new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",year:"numeric",month:"long",day:"numeric",weekday:"long"}).format(new Date());
  const attentionCount=critical.length+overdue.length+waitingReview.length+unreadReplies.length;
  const searchResults=query?[
   ...(fields??[]).filter(x=>[x.name,x.current_crop].some(v=>String(v||"").toLocaleLowerCase("hu-HU").includes(query))).slice(0,4).map(x=>({key:"field-"+x.id,title:x.name,meta:(x.current_crop||"Földtábla")+" · "+(x.area_ha?String(x.area_ha)+" ha":"terület"),href:"/fields/"+x.id,kind:"Tábla"})),
-  ...openTasks.filter(x=>x.title.toLocaleLowerCase("hu-HU").includes(query)).slice(0,4).map(x=>({key:"task-"+x.id,title:x.title,meta:loc({id:x.id,kind:"task",title:x.title,farmId:x.farm_id,fieldId:x.field_id}),href:"/tasks",kind:"Feladat"})),
+  ...openTasks.filter(x=>x.title.toLocaleLowerCase("hu-HU").includes(query)).slice(0,4).map(x=>({key:"task-"+x.id,title:x.title,meta:loc({id:x.id,kind:"task",title:x.title,farmId:x.farm_id,fieldId:x.field_id}),href:"/tasks?view=all#task-"+encodeURIComponent(x.id),kind:"Feladat"})),
   ...(reports??[]).filter(x=>x.title.toLocaleLowerCase("hu-HU").includes(query)).slice(0,4).map(x=>({key:"report-"+x.id,title:x.title,meta:fieldMap.get(x.field_id)?.name||"Gazdálkodói bejelentés",href:"/messages",kind:"Üzenet"}))
  ].slice(0,8):[];
 

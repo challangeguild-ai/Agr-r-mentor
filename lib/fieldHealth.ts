@@ -1,8 +1,10 @@
 import {isSupervisionActive,type SupervisionConfig} from "@/lib/supervision";
 
+import {isActionablePortalTask,portalDueDays} from "@/lib/farmerReadModel";
+
 export type FieldHealthStatus="good"|"attention"|"critical"|"inactive";
 export type HealthInspection={condition?:string|null;inspected_at?:string|null};
-export type HealthTask={status?:string|null;due_date?:string|null;priority?:string|null};
+export type HealthTask={status?:string|null;review_status?:string|null;due_date?:string|null;priority?:string|null};
 export type HealthReport={status?:string|null;created_at?:string|null};
 export type HealthHotspot={severity?:string|null;resolved?:boolean|null};
 export type FieldHealth={status:FieldHealthStatus;score:number;label:string;reasons:string[];daysSinceInspection:number|null;supervisionActive:boolean};
@@ -11,8 +13,8 @@ function dayDiff(from:string,to=new Date()){const a=new Date(from);if(Number.isN
 
 export function evaluateFieldHealth({inspection,tasks=[],reports=[],hotspots=[],supervision,now=new Date()}:{inspection?:HealthInspection|null;tasks?:HealthTask[];reports?:HealthReport[];hotspots?:HealthHotspot[];supervision?:SupervisionConfig|null;now?:Date}):FieldHealth{
  const reasons:string[]=[];let score=0;let status:FieldHealthStatus="good";const supervisionActive=isSupervisionActive(supervision,now);const interval=supervision?.inspectionIntervalDays??30;
- const openTasks=tasks.filter(t=>t.status!=="done");
- const overdue=openTasks.filter(t=>t.due_date&&new Date(t.due_date).getTime()<now.getTime());
+ const openTasks=tasks.filter(isActionablePortalTask);
+ const overdue=openTasks.filter(t=>{const days=portalDueDays(t.due_date,now);return days!==null&&days<0});
  const urgent=openTasks.filter(t=>t.priority==="urgent"||t.priority==="high");
  const openReports=reports.filter(r=>r.status!=="closed");
  const openHotspots=hotspots.filter(h=>!h.resolved),criticalHotspots=openHotspots.filter(h=>h.severity==="critical");

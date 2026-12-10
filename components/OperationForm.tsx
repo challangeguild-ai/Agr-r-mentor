@@ -26,7 +26,6 @@ const methodTypes=new Set(["soil_work","sowing","harvest","irrigation","mowing",
 const DRAFT_MAX_AGE=12*60*60*1000;
 function decimalOrInvalid(value:string){try{return parseDecimalOrNull(value)}catch{return NaN}}
 
-function localToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 
 export function OperationForm({fields,machines=[],defaultFieldId="",draftOwnerId}:{fields:FieldOption[];machines?:MachineOption[];defaultFieldId?:string;draftOwnerId:string}){
  const formRef=useRef<HTMLFormElement>(null);
@@ -44,7 +43,7 @@ export function OperationForm({fields,machines=[],defaultFieldId="",draftOwnerId
  const [draftNotice,setDraftNotice]=useState(false);
  const [savedWarning,setSavedWarning]=useState("");
  const [review,setReview]=useState<Record<string,string>>({});
- const [operationDate,setOperationDate]=useState(localToday);
+ const [operationDate,setOperationDate]=useState(()=>budapestCalendarDate());
  const initial=fields.find(f=>f.id===defaultFieldId);const[busy,setBusy]=useState(false),[loadingCatalog,setLoadingCatalog]=useState(false),[catalogLoadError,setCatalogLoadError]=useState(""),[catalogRetry,setCatalogRetry]=useState(0),[error,setError]=useState(""),[step,setStep]=useState(0);
  const[type,setType]=useState("spraying"),[fieldId,setFieldId]=useState(defaultFieldId),[product,setProduct]=useState(""),[customProduct,setCustomProduct]=useState(""),[productId,setProductId]=useState(""),[useId,setUseId]=useState(""),[catalogCrop,setCatalogCrop]=useState(""),[dose,setDose]=useState(""),[doseMode,setDoseMode]=useState<"official_max"|"custom">("custom"),[machineId,setMachineId]=useState(""),[customMachine,setCustomMachine]=useState("");
  const[catalog,setCatalog]=useState<CatalogItem[]>([]),[products,setProducts]=useState<Product[]>([]),[uses,setUses]=useState<Use[]>([]),[ingredients,setIngredients]=useState<Ingredient[]>([]),[approvers,setApprovers]=useState<Approver[]>([]),[source,setSource]=useState<Source|null>(null),[coverage,setCoverage]=useState<CatalogCoverage|null>(null);
@@ -52,7 +51,7 @@ export function OperationForm({fields,machines=[],defaultFieldId="",draftOwnerId
  const selectedField=fields.find(f=>f.id===fieldId)||initial,country:CountryCode=selectedField?.countryCode||"HU",farmId=selectedField?.farmId||"",spraying=type==="spraying"||type==="plant_protection",fert=type==="fertilizing",inputLike=fert||spraying,hasMethod=methodTypes.has(type);
  useEffect(()=>{
   let active=true;
-  const nextContext=`${country}:${type}:${farmId}`;
+  const nextContext=`${country}:${type}:${farmId}:${fieldId}`;
   const contextChanged=loadedCatalogContext.current!==nextContext;
   loadedCatalogContext.current=nextContext;
   setLoadingCatalog(true);setCatalogLoadError("");setError("");
@@ -84,12 +83,15 @@ export function OperationForm({fields,machines=[],defaultFieldId="",draftOwnerId
    const validUse=body.uses?.some(u=>u.id===draft.useId&&u.product_id===draft.productId);
    setProduct(draft.product||"");setCustomProduct(draft.customProduct||"");
    setProductId(validProduct?draft.productId:"");setUseId(validUse?draft.useId:"");
-   setCatalogCrop(draft.catalogCrop||"");setDose(draft.dose||"");
-   setDoseMode(draft.doseMode==="official_max"?"official_max":"custom");
-   setMachineId(draft.machineId||"");setCustomMachine(draft.customMachine||"");
+   setCatalogCrop(draft.catalogCrop||"");
+   const invalidReference=!!draft.productId&&(!validProduct||!validUse);
+   setDose(invalidReference?"":draft.dose||"");
+   setDoseMode(!invalidReference&&validUse&&draft.doseMode==="official_max"?"official_max":"custom");
+   setMachineId(machines.some(m=>m.id===draft.machineId&&m.farmId===farmId)?draft.machineId:"");
+   if(invalidReference){setStep(1);setError("A mentett engedélyadat megváltozott. Válassz újra készítményt és felhasználást.");}setCustomMachine(draft.customMachine||"");
    setDraftLoaded(true);
   }
- }).catch(e=>{if(active){const message=e instanceof Error?e.message:"A katalógus betöltése sikertelen.";setCatalogLoadError(message);setError(message);if(draftPending.current)setDraftLoaded(true)}}).finally(()=>{if(active)setLoadingCatalog(false)});return()=>{active=false}},[country,type,farmId,catalogRetry]);
+ }).catch(e=>{if(active){const message=e instanceof Error?e.message:"A katalógus betöltése sikertelen.";setCatalogLoadError(message);setError(message);if(draftPending.current)setDraftLoaded(true)}}).finally(()=>{if(active)setLoadingCatalog(false)});return()=>{active=false}},[country,type,farmId,fieldId,catalogRetry]);
 
  // Restore only this user's short-lived, tab-local draft. No database write happens here.
  useEffect(()=>{
@@ -193,7 +195,7 @@ export function OperationForm({fields,machines=[],defaultFieldId="",draftOwnerId
   if(targetStep===0){
    if(!fieldId||!fields.some(f=>f.id===fieldId))return "Az alapadatoknál válassz érvényes földtáblát.";
    const date=String(formData.get("operation_date")||"");
-   if(!validDateOnly(date))return "Adj meg érvényes műveleti dátumot.";
+   if(!validDateOnly(date)||date>budapestCalendarDate())return "Adj meg érvényes, nem jövőbeli műveleti dátumot.";
    if(!operationTypes.some(([key])=>key===type))return "Válassz érvényes művelettípust.";
   }
   if(targetStep===1){

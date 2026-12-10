@@ -6,7 +6,6 @@ import {FarmerTopbar} from "@/components/FarmerTopbar";
 import {BlockHelpButton} from "@/components/GuidedTour";
 import {OperationForm} from "@/components/OperationForm";
 import {OperationDeleteButton} from "@/components/OperationDeleteButton";
-import {OperationExportButton} from "@/components/OperationExportButton";
 import {operationLabel} from "@/lib/operations";
 import {requirePortalReads,portalPage} from "@/lib/farmerReadModel";
 import styles from "./operations.module.css";
@@ -68,7 +67,6 @@ export default async function OperationsPage({searchParams}:{searchParams:SP}){
  const machineOptions=(machines??[]).map(m=>({id:m.id,farmId:m.farm_id,name:m.name,detail:[m.machine_type,m.manufacturer,m.model].filter(Boolean).join(" · ")}));
  const tabs=[["all","Összes"],["spraying","Permetezés"],["plant_protection","Növényvédelem"],["fertilizing","Tápanyag"],["sowing","Vetés"],["soil_work","Talajmunka"],["harvest","Betakarítás"],["irrigation","Öntözés"],["mowing","Kaszálás"],["other","Egyéb"]] as const;
  const href=(t=type,f=safeField,p=1)=>`/operations?type=${t}${f?`&field=${encodeURIComponent(f)}`:""}${p>1?`&page=${p}`:""}`;
- const exportRows=visible.map(e=>{const fr=fieldMap.get(e.field_id),fm=farmMap.get(e.farm_id);return{date:dateHu(e.operation_date),farm:fm?.name||"",field:fr?.name||"",country:e.country_code,type:operationLabel(e.operation_type),subtype:e.subtype,product:e.product_name,authorizationNumber:e.authorization_number,crop:e.crop,target:e.target,activeIngredient:e.active_ingredient,dose:e.dose,doseUnit:e.dose_unit,quantity:e.quantity,quantityUnit:e.quantity_unit,treatedArea:e.treated_area,machine:e.machine_name,operator:e.operator_name,weather:e.weather,notes:e.notes,catalogMode:e.catalog_mode}});
 
  return <div className="app-shell farmer-app">
   <Sidebar active="operations" userName={profile?.full_name||"Gazdálkodó"}/>
@@ -76,7 +74,7 @@ export default async function OperationsPage({searchParams}:{searchParams:SP}){
    <FarmerTopbar userName={profile?.full_name||"Gazdálkodó"} placeholder="Keresés táblák, feladatok és események között…"/>
    <section className={styles.titleRow}>
     <div><h1>Műveleti napló</h1><p>Rögzítsd és kövesd a mezőgazdasági műveleteidet egy egységes naplóban.</p></div>
-    <div className={styles.titleActions}><div><OperationExportButton rows={exportRows}/><small style={{display:"block"}}>Az aktuális oldal exportja</small></div><a className={styles.primary} href="#uj-muvelet">+ Új művelet</a></div>
+    <div className={styles.titleActions}><a className="btn btn-secondary" href={`/operations/export?type=${encodeURIComponent(type)}${safeField?`&field=${encodeURIComponent(safeField)}`:""}`}>Teljes szűrt CSV export ({count})</a><a className={styles.primary} href="#uj-muvelet">+ Új művelet</a></div>
    </section>
 
    <section className={styles.toolbar}>

@@ -61,7 +61,7 @@ export function FieldMapEditor({fieldId,lat,lng,boundary,editable,geometrySource
 
   useEffect(()=>{
     function loadCss(href:string){if(document.querySelector(`link[href="${href}"]`))return;const l=document.createElement("link");l.rel="stylesheet";l.href=href;document.head.appendChild(l)}
-    function loadScript(src:string){return new Promise<void>((resolve,reject)=>{const found=document.querySelector(`script[src="${src}"]`) as HTMLScriptElement|null;if(found){if((found as any).dataset.loaded==="1")resolve();else found.addEventListener("load",()=>resolve(),{once:true});return}const s=document.createElement("script");s.src=src;s.async=true;s.onload=()=>{(s as any).dataset.loaded="1";resolve()};s.onerror=()=>reject(new Error("A térképi modul nem tölthető be."));document.body.appendChild(s)})}
+    function loadScript(src:string){return new Promise<void>((resolve,reject)=>{const found=document.querySelector(`script[src="${src}"]`) as HTMLScriptElement|null;if(found){if((found as any).dataset.loaded==="1")resolve();else {found.addEventListener("load",()=>resolve(),{once:true});found.addEventListener("error",()=>reject(new Error("A térképi modul nem tölthető be.")),{once:true})}return}const s=document.createElement("script");s.src=src;s.async=true;s.onload=()=>{(s as any).dataset.loaded="1";resolve()};s.onerror=()=>{s.remove();reject(new Error("A térképi modul nem tölthető be."))};document.body.appendChild(s)})}
     let cancelled=false;
     (async()=>{
       loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");

@@ -12,7 +12,7 @@ export function selectResumeCards(tasks:readonly ResumeTask[],replies:readonly R
  const add=(task:ResumeTask,prefix:string,meta:string,stage:string,action:string)=>{
   if(seen.has(task.id))return;
   seen.add(task.id);
-  cards.push({id:prefix+task.id,title:task.title,meta,stage,action,href:"/tasks"});
+  cards.push({id:prefix+task.id,title:task.title,meta,stage,action,href:"/tasks?view=all#task-"+encodeURIComponent(task.id)});
  };
  for(const t of tasks)if(t.review_status==="rejected")
   add(t,"r-","Javításra visszaküldött végrehajtás","Javítás szükséges","Javítás megnyitása");

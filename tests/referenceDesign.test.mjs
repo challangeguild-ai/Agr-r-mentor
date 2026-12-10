@@ -168,7 +168,8 @@ test("mobile operation export is visible and the navigation drawer is touch-frie
  const operations=read("app/operations/operations.module.css");
  const operationPage=read("app/operations/page.tsx");
  const sidebar=read("components/FarmerSidebar.module.css");
- assert.match(operationPage,/<OperationExportButton rows=\{exportRows\}\/>/);
+ assert.match(operationPage,/Teljes szűrt CSV export/);
+ assert.match(operationPage,/\/operations\/export\?type=/);
  assert.match(operations,/\.titleActions>:first-child\{display:inline-flex;align-items:center;justify-content:center;min-height:43px/);
  assert.match(sidebar,/\.close\{width:44px;height:44px\}/);
  assert.match(sidebar,/\.nav a\{min-height:44px;font-size:12\.5px\}/);

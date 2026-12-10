@@ -1,14 +1,14 @@
 // Read-model integrity for farmer pages. Never confuse a failed read with empty data.
-export function requirePortalReads(...results:readonly {error?:{message:string}|null}[]):void{
+export function requirePortalReads(...results:readonly {error?:{message:string}|null;data?:unknown;count?:number|null}[]):void{
  for(const result of results)if(result.error)throw new Error("A gazdálkodói adatok nem tölthetők be. Próbáld újra később.");
 }
 export function isOpenPortalTask(status:string|null|undefined):boolean{
  return status!=="done"&&status!=="cancelled";
 }
-export function awaitsTaskReview(task:{status:string|null;review_status?:string|null}):boolean{
+export function awaitsTaskReview(task:{status?:string|null;review_status?:string|null}):boolean{
  return isOpenPortalTask(task.status)&&(task.status==="submitted"||task.review_status==="pending");
 }
-export function isActionablePortalTask(task:{status:string|null;review_status?:string|null}):boolean{
+export function isActionablePortalTask(task:{status?:string|null;review_status?:string|null}):boolean{
  return isOpenPortalTask(task.status)&&!awaitsTaskReview(task);
 }
 export function portalDueDays(value:string|null|undefined,now:Date=new Date()):number|null{

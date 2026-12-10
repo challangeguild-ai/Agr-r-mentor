@@ -12,6 +12,6 @@ test("waiting review takes priority over regular work",()=>{
 });
 test("reply links and maximum cards are retained",()=>{
  const out=selectResumeCards([task("a","in_progress",null)], [{id:"x",title:"Válasz"}],2);
- assert.deepEqual(out.map(x=>x.href),["/tasks","/messages"]);
+ assert.deepEqual(out.map(x=>x.href),["/tasks?view=all#task-a","/messages"]);
  assert.equal(selectResumeCards([task("a","in_progress",null)],[],0).length,0);
 });
